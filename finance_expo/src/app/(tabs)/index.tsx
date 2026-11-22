@@ -1,0 +1,421 @@
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import {
+  Alert,
+  Modal,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { TransactionListItem } from '@/components/transaction-list-item';
+import { useAuth } from '@/context/auth-context';
+import { usePreferences } from '@/context/preferences-context';
+import { financeApi } from '@/services/api';
+import { formatCurrency } from '@/utils/currency';
+import { currentMonthKey, getMonthParts, MONTH_NAMES_SHORT, monthBounds } from '@/utils/dates';
+import { getErrorMessage } from '@/utils/errors';
+import type { MonthSummary, Transaction } from '@/types/finance';
+
+export default function HomeScreen() {
+  const insets = useSafeAreaInsets();
+  const { user, signOut } = useAuth();
+  const { currency, setCurrency } = usePreferences();
+
+  const [selectedMonth, setSelectedMonth] = useState(currentMonthKey());
+  const [summary, setSummary] = useState<MonthSummary | null>(null);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Search & Modals state
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [monthPickerOpen, setMonthPickerOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const monthParts = useMemo(() => getMonthParts(selectedMonth), [selectedMonth]);
+  const [pickerYear, setPickerYear] = useState(Number(monthParts.year));
+
+  const loadData = useCallback(async (targetMonth: string) => {
+    try {
+      setError(null);
+      const bounds = monthBounds(targetMonth);
+      const [nextSummary, txs] = await Promise.all([
+        financeApi.getSummary(targetMonth),
+        financeApi.getTransactions({ from: bounds.from, to: bounds.to }),
+      ]);
+      setSummary(nextSummary);
+      setTransactions(txs);
+    } catch (err) {
+      setError(getErrorMessage(err, 'Could not load records.'));
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadData(selectedMonth);
+    }, [loadData, selectedMonth]),
+  );
+
+  const filteredTransactions = useMemo(() => {
+    if (!searchQuery.trim()) return transactions;
+    const q = searchQuery.toLowerCase().trim();
+    return transactions.filter(
+      (t) =>
+        t.category.toLowerCase().includes(q) ||
+        (t.note && t.note.toLowerCase().includes(q)) ||
+        String(t.amount).includes(q),
+    );
+  }, [transactions, searchQuery]);
+
+  async function handleDelete(item: Transaction) {
+    try {
+      await financeApi.deleteTransaction(item.id);
+      void loadData(selectedMonth);
+    } catch (err) {
+      Alert.alert('Delete failed', getErrorMessage(err));
+    }
+  }
+
+  function handleSelectMonth(monthIndex: number) {
+    const monthStr = `${monthIndex + 1}`.padStart(2, '0');
+    const newKey = `${pickerYear}-${monthStr}`;
+    setSelectedMonth(newKey);
+    setMonthPickerOpen(false);
+    void loadData(newKey);
+  }
+
+  function formatDisplayAmount(amount: number | undefined) {
+    if (!amount || amount === 0) return '0';
+    return formatCurrency(amount, currency);
+  }
+
+  return (
+    <View className="flex-1 bg-[#121212] dark:bg-[#121212]">
+      <StatusBar style="light" />
+
+      {/* Top Header Bar */}
+      <View
+        style={{ paddingTop: Math.max(insets.top, 10) }}
+        className="flex-row items-center justify-between border-b border-zinc-800/60 bg-[#121212] px-4 pb-3">
+        {/* Left: Hamburger Menu */}
+        <Pressable
+          hitSlop={8}
+          onPress={() => setMenuOpen(true)}
+          className="h-10 w-10 items-center justify-center rounded-full active:bg-zinc-800/80">
+          <Ionicons name="menu" size={26} color="#FFFFFF" />
+        </Pressable>
+
+        {/* Center: Title */}
+        <Text className="text-lg font-bold tracking-tight text-white">Money Tracker</Text>
+
+        {/* Right: Search & Calendar */}
+        <View className="flex-row items-center gap-1">
+          <Pressable
+            hitSlop={8}
+            onPress={() => setSearchOpen((prev) => !prev)}
+            className={`h-10 w-10 items-center justify-center rounded-full ${
+              searchOpen ? 'bg-zinc-800' : 'active:bg-zinc-800/80'
+            }`}>
+            <Ionicons name="search" size={22} color="#FFFFFF" />
+          </Pressable>
+          <Pressable
+            hitSlop={8}
+            onPress={() => {
+              setPickerYear(Number(monthParts.year));
+              setMonthPickerOpen(true);
+            }}
+            className="h-10 w-10 items-center justify-center rounded-full active:bg-zinc-800/80">
+            <MaterialCommunityIcons name="calendar-month-outline" size={24} color="#FFFFFF" />
+          </Pressable>
+        </View>
+      </View>
+
+      {/* Optional Search Input Banner */}
+      {searchOpen ? (
+        <View className="border-b border-zinc-800 bg-[#18181B] px-4 py-2">
+          <View className="flex-row items-center rounded-xl bg-zinc-800/90 px-3 py-1.5">
+            <Ionicons name="search" size={18} color="#94A3B8" />
+            <TextInput
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder="Search category, note, or amount..."
+              placeholderTextColor="#71717A"
+              autoFocus
+              className="ml-2 flex-1 text-sm text-white"
+            />
+            {searchQuery ? (
+              <Pressable onPress={() => setSearchQuery('')}>
+                <Ionicons name="close-circle" size={18} color="#94A3B8" />
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      ) : null}
+
+      {/* Month Selector & Summary Bar (Design exactly matching the screenshot) */}
+      <View className="flex-row items-center justify-between border-b border-zinc-800/40 bg-[#121212] px-4 py-3">
+        {/* Left: Month / Year Badge */}
+        <Pressable
+          onPress={() => {
+            setPickerYear(Number(monthParts.year));
+            setMonthPickerOpen(true);
+          }}
+          className="min-w-[70px] rounded-xl bg-[#262626] px-3.5 py-1.5 active:bg-[#333333]">
+          <Text className="text-[11px] font-medium text-zinc-400">{monthParts.year}</Text>
+          <View className="flex-row items-center gap-1">
+            <Text className="text-base font-bold text-white">{monthParts.monthShort}</Text>
+            <Ionicons name="chevron-down" size={13} color="#A1A1AA" />
+          </View>
+        </Pressable>
+
+        {/* Right: 3 Metric Columns */}
+        <View className="flex-1 flex-row items-center justify-around pl-3">
+          <View className="items-center">
+            <Text className="text-xs font-medium text-zinc-400">Expenses</Text>
+            <Text className="mt-0.5 text-lg font-bold text-white">
+              {formatDisplayAmount(summary?.expenses)}
+            </Text>
+          </View>
+          <View className="items-center">
+            <Text className="text-xs font-medium text-zinc-400">Income</Text>
+            <Text className="mt-0.5 text-lg font-bold text-white">
+              {formatDisplayAmount(summary?.income)}
+            </Text>
+          </View>
+          <View className="items-center">
+            <Text className="text-xs font-medium text-zinc-400">Balance</Text>
+            <Text className="mt-0.5 text-lg font-bold text-white">
+              {formatDisplayAmount(summary?.balance)}
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* Main Body Content */}
+      <ScrollView
+        className="flex-1 bg-[#121212]"
+        contentContainerStyle={{ flexGrow: 1 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            tintColor="#14B8A6"
+            colors={['#0F766E']}
+            onRefresh={() => {
+              setRefreshing(true);
+              void loadData(selectedMonth);
+            }}
+          />
+        }>
+        {error ? (
+          <View className="m-4 rounded-xl bg-red-950/40 p-3 border border-red-900/50">
+            <Text className="text-center text-xs text-red-400">{error}</Text>
+          </View>
+        ) : null}
+
+        {filteredTransactions.length === 0 ? (
+          /* Exact "No records" Center Empty State from the image */
+          <View className="flex-1 items-center justify-center pb-24">
+            <MaterialCommunityIcons
+              name="receipt-text-outline"
+              size={76}
+              color="#52525B"
+            />
+            <Text className="mt-3 text-base font-normal tracking-wide text-zinc-400">
+              No records
+            </Text>
+          </View>
+        ) : (
+          /* Transaction records list for the selected month */
+          <View className="pb-24">
+            {filteredTransactions.map((item, index) => (
+              <View key={item.id}>
+                <TransactionListItem
+                  item={item}
+                  currency={currency}
+                  onEdit={(row) => router.push(`/transaction/${row.id}`)}
+                  onDelete={(row) => void handleDelete(row)}
+                />
+                {index < filteredTransactions.length - 1 ? (
+                  <View className="h-px bg-zinc-800/80" />
+                ) : null}
+              </View>
+            ))}
+          </View>
+        )}
+      </ScrollView>
+
+      {/* Month & Year Picker Modal */}
+      <Modal
+        visible={monthPickerOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMonthPickerOpen(false)}>
+        <Pressable
+          onPress={() => setMonthPickerOpen(false)}
+          className="flex-1 items-center justify-center bg-black/75 p-5">
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-3xl border border-zinc-800 bg-[#18181B] p-5 shadow-2xl">
+            {/* Year navigation header */}
+            <View className="flex-row items-center justify-between pb-4 border-b border-zinc-800">
+              <Pressable
+                onPress={() => setPickerYear((y) => y - 1)}
+                className="h-9 w-9 items-center justify-center rounded-full bg-zinc-800">
+                <Ionicons name="chevron-back" size={18} color="#FFFFFF" />
+              </Pressable>
+              <Text className="text-lg font-bold text-white">{pickerYear}</Text>
+              <Pressable
+                onPress={() => setPickerYear((y) => y + 1)}
+                className="h-9 w-9 items-center justify-center rounded-full bg-zinc-800">
+                <Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
+              </Pressable>
+            </View>
+
+            {/* 12 Months Grid */}
+            <View className="flex-row flex-wrap justify-between pt-4">
+              {MONTH_NAMES_SHORT.map((name, idx) => {
+                const monthStr = `${idx + 1}`.padStart(2, '0');
+                const isSelected = selectedMonth === `${pickerYear}-${monthStr}`;
+                return (
+                  <Pressable
+                    key={name}
+                    onPress={() => handleSelectMonth(idx)}
+                    className={`my-1.5 w-[30%] items-center justify-center rounded-2xl py-3 ${
+                      isSelected ? 'bg-teal-700' : 'bg-zinc-800/60 active:bg-zinc-700'
+                    }`}>
+                    <Text className={`font-semibold ${isSelected ? 'text-white' : 'text-zinc-300'}`}>
+                      {name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {/* Quick Actions */}
+            <View className="mt-4 flex-row items-center justify-between pt-3 border-t border-zinc-800">
+              <Pressable
+                onPress={() => {
+                  const nowKey = currentMonthKey();
+                  setSelectedMonth(nowKey);
+                  setMonthPickerOpen(false);
+                  void loadData(nowKey);
+                }}
+                className="rounded-xl px-3 py-2 bg-zinc-800">
+                <Text className="text-xs font-medium text-teal-400">Current Month</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setMonthPickerOpen(false)}
+                className="rounded-xl px-4 py-2 bg-zinc-800">
+                <Text className="text-xs font-medium text-zinc-300">Close</Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Side Menu Drawer Modal */}
+      <Modal
+        visible={menuOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMenuOpen(false)}>
+        <Pressable
+          onPress={() => setMenuOpen(false)}
+          className="flex-1 flex-row bg-black/70">
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={{ paddingTop: Math.max(insets.top, 16), paddingBottom: Math.max(insets.bottom, 16) }}
+            className="w-3/4 max-w-xs bg-[#18181B] px-5 justify-between border-r border-zinc-800 shadow-2xl">
+            <View className="gap-5">
+              {/* App title and user header */}
+              <View className="flex-row items-center justify-between pb-3 border-b border-zinc-800">
+                <View>
+                  <Text className="text-xl font-bold text-white">Money Tracker</Text>
+                  <Text className="text-xs text-zinc-400 mt-0.5">{user?.name || user?.email || 'Personal Finance'}</Text>
+                </View>
+                <Pressable onPress={() => setMenuOpen(false)}>
+                  <Ionicons name="close" size={24} color="#94A3B8" />
+                </Pressable>
+              </View>
+
+              {/* Navigation shortcuts */}
+              <View className="gap-2">
+                <Pressable
+                  onPress={() => {
+                    setMenuOpen(false);
+                    router.push('/(tabs)/budgets');
+                  }}
+                  className="flex-row items-center gap-3 rounded-2xl bg-zinc-800/60 p-3.5 active:bg-zinc-700">
+                  <MaterialCommunityIcons name="chart-pie" size={22} color="#14B8A6" />
+                  <Text className="font-semibold text-white">Charts & Budgets</Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => {
+                    setMenuOpen(false);
+                    router.push('/(tabs)/transactions');
+                  }}
+                  className="flex-row items-center gap-3 rounded-2xl bg-zinc-800/60 p-3.5 active:bg-zinc-700">
+                  <MaterialCommunityIcons name="script-text-outline" size={22} color="#14B8A6" />
+                  <Text className="font-semibold text-white">Reports & History</Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => {
+                    setMenuOpen(false);
+                    router.push('/(tabs)/settings');
+                  }}
+                  className="flex-row items-center gap-3 rounded-2xl bg-zinc-800/60 p-3.5 active:bg-zinc-700">
+                  <Ionicons name="settings-outline" size={22} color="#14B8A6" />
+                  <Text className="font-semibold text-white">Settings & Profile</Text>
+                </Pressable>
+              </View>
+
+              {/* Currency Selector */}
+              <View className="rounded-2xl bg-zinc-800/40 p-3.5 gap-2">
+                <Text className="text-xs font-medium text-zinc-400">Currency</Text>
+                <View className="flex-row gap-2">
+                  {(['MMK', 'USD'] as const).map((curr) => (
+                    <Pressable
+                      key={curr}
+                      onPress={() => void setCurrency(curr)}
+                      className={`flex-1 items-center py-2 rounded-xl ${
+                        currency === curr ? 'bg-teal-700' : 'bg-zinc-800'
+                      }`}>
+                      <Text className={`text-xs font-semibold ${currency === curr ? 'text-white' : 'text-zinc-300'}`}>
+                        {curr}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            </View>
+
+            {/* Logout button at bottom */}
+            <Pressable
+              onPress={() => {
+                setMenuOpen(false);
+                void signOut();
+              }}
+              className="flex-row items-center justify-center gap-2 rounded-2xl bg-red-950/40 border border-red-900/50 py-3 active:bg-red-900/60">
+              <Ionicons name="log-out-outline" size={18} color="#F87171" />
+              <Text className="text-sm font-semibold text-red-400">Log out</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
