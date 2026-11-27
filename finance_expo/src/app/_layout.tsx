@@ -4,13 +4,18 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { Stack } from 'expo-router/stack';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, useColorScheme, View } from 'react-native';
+import * as SystemUI from 'expo-system-ui';
+import { useEffect } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { NotificationController } from '@/components/notification-controller';
 import { AuthProvider, useAuth } from '@/context/auth-context';
-import { PreferencesProvider } from '@/context/preferences-context';
+import { PreferencesProvider, usePreferences } from '@/context/preferences-context';
 
 SplashScreen.preventAutoHideAsync();
+
+const SCREEN_BACKGROUND = { light: '#F2F2F4', dark: '#121212' } as const;
 
 function SplashController() {
   const { isLoading } = useAuth();
@@ -25,7 +30,7 @@ function RootNavigator() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 items-center justify-center bg-slate-50 dark:bg-black">
+      <View className="flex-1 items-center justify-center bg-[#F2F2F4] dark:bg-[#121212]">
         <ActivityIndicator size="large" color="#0F766E" />
       </View>
     );
@@ -45,20 +50,32 @@ function RootNavigator() {
   );
 }
 
-export default function RootLayout() {
-  const colorScheme = useColorScheme();
+function ThemedApp() {
+  const { resolvedTheme } = usePreferences();
+  const isDark = resolvedTheme === 'dark';
+
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(isDark ? SCREEN_BACKGROUND.dark : SCREEN_BACKGROUND.light).catch(() => {});
+  }, [isDark]);
 
   return (
+    <ThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
+      <NotificationController />
+      <SplashController />
+      <RootNavigator />
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+    </ThemeProvider>
+  );
+}
+
+export default function RootLayout() {
+  return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <AuthProvider>
-          <PreferencesProvider>
-            <SplashController />
-            <RootNavigator />
-            <StatusBar style="auto" />
-          </PreferencesProvider>
-        </AuthProvider>
-      </ThemeProvider>
+      <AuthProvider>
+        <PreferencesProvider>
+          <ThemedApp />
+        </PreferencesProvider>
+      </AuthProvider>
     </GestureHandlerRootView>
   );
 }

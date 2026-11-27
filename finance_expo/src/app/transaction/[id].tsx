@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, View } from 'react-native';
 
+import { AppText as Text } from '@/components/ui/app-text';
 import { TransactionForm } from '@/components/transaction-form';
 import { financeApi } from '@/services/api';
 import { getErrorMessage } from '@/utils/errors';

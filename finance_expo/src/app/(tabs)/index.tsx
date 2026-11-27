@@ -7,13 +7,13 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  Text,
   TextInput,
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppText as Text } from '@/components/ui/app-text';
 import { TransactionListItem } from '@/components/transaction-list-item';
 import { useAuth } from '@/context/auth-context';
 import { usePreferences } from '@/context/preferences-context';
@@ -26,12 +26,14 @@ import type { MonthSummary, Transaction } from '@/types/finance';
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { user, signOut } = useAuth();
-  const { currency, setCurrency } = usePreferences();
+  const { currency, setCurrency, settings, resolvedTheme, triggerFeedback } = usePreferences();
+  const isDark = resolvedTheme === 'dark';
+  const iconColor = isDark ? '#FFFFFF' : '#18181B';
+  const mutedIcon = isDark ? '#A1A1AA' : '#71717A';
 
   const [selectedMonth, setSelectedMonth] = useState(currentMonthKey());
   const [summary, setSummary] = useState<MonthSummary | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,7 +59,6 @@ export default function HomeScreen() {
     } catch (err) {
       setError(getErrorMessage(err, 'Could not load records.'));
     } finally {
-      setLoading(false);
       setRefreshing(false);
     }
   }, []);
@@ -82,13 +83,16 @@ export default function HomeScreen() {
   async function handleDelete(item: Transaction) {
     try {
       await financeApi.deleteTransaction(item.id);
+      triggerFeedback('success');
       void loadData(selectedMonth);
     } catch (err) {
+      triggerFeedback('error');
       Alert.alert('Delete failed', getErrorMessage(err));
     }
   }
 
   function handleSelectMonth(monthIndex: number) {
+    triggerFeedback('tap');
     const monthStr = `${monthIndex + 1}`.padStart(2, '0');
     const newKey = `${pickerYear}-${monthStr}`;
     setSelectedMonth(newKey);
@@ -101,111 +105,117 @@ export default function HomeScreen() {
     return formatCurrency(amount, currency);
   }
 
+  const metrics = (
+    <View className="flex-1 flex-row items-center justify-around pl-3">
+      {[
+        { label: 'Expenses', value: formatDisplayAmount(summary?.expenses) },
+        { label: 'Income', value: formatDisplayAmount(summary?.income) },
+        { label: 'Balance', value: formatDisplayAmount(summary?.balance) },
+      ].map((metric) => (
+        <View key={metric.label} className="items-center">
+          <Text className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{metric.label}</Text>
+          <Text className="mt-0.5 text-lg font-bold text-zinc-900 dark:text-white">{metric.value}</Text>
+        </View>
+      ))}
+    </View>
+  );
+
   return (
-    <View className="flex-1 bg-[#121212] dark:bg-[#121212]">
-      <StatusBar style="light" />
+    <View className="flex-1 bg-[#F2F2F4] dark:bg-[#121212]">
+      <StatusBar style={isDark ? 'light' : 'dark'} />
 
       {/* Top Header Bar */}
       <View
         style={{ paddingTop: Math.max(insets.top, 10) }}
-        className="flex-row items-center justify-between border-b border-zinc-800/60 bg-[#121212] px-4 pb-3">
+        className="flex-row items-center justify-between border-b border-zinc-200 bg-[#F2F2F4] px-4 pb-3 dark:border-zinc-800/60 dark:bg-[#121212]">
         {/* Left: Hamburger Menu */}
         <Pressable
           hitSlop={8}
-          onPress={() => setMenuOpen(true)}
-          className="h-10 w-10 items-center justify-center rounded-full active:bg-zinc-800/80">
-          <Ionicons name="menu" size={26} color="#FFFFFF" />
+          onPress={() => {
+            triggerFeedback('tap');
+            setMenuOpen(true);
+          }}
+          className="h-10 w-10 items-center justify-center rounded-full active:bg-zinc-200 dark:active:bg-zinc-800/80">
+          <Ionicons name="menu" size={26} color={iconColor} />
         </Pressable>
 
         {/* Center: Title */}
-        <Text className="text-lg font-bold tracking-tight text-white">Money Tracker</Text>
+        <Text className="text-lg font-bold tracking-tight text-zinc-900 dark:text-white">Money Tracker</Text>
 
         {/* Right: Search & Calendar */}
         <View className="flex-row items-center gap-1">
           <Pressable
             hitSlop={8}
-            onPress={() => setSearchOpen((prev) => !prev)}
+            onPress={() => {
+              triggerFeedback('tap');
+              setSearchOpen((prev) => !prev);
+            }}
             className={`h-10 w-10 items-center justify-center rounded-full ${
-              searchOpen ? 'bg-zinc-800' : 'active:bg-zinc-800/80'
+              searchOpen ? 'bg-zinc-200 dark:bg-zinc-800' : 'active:bg-zinc-200 dark:active:bg-zinc-800/80'
             }`}>
-            <Ionicons name="search" size={22} color="#FFFFFF" />
+            <Ionicons name="search" size={22} color={iconColor} />
           </Pressable>
           <Pressable
             hitSlop={8}
             onPress={() => {
+              triggerFeedback('tap');
               setPickerYear(Number(monthParts.year));
               setMonthPickerOpen(true);
             }}
-            className="h-10 w-10 items-center justify-center rounded-full active:bg-zinc-800/80">
-            <MaterialCommunityIcons name="calendar-month-outline" size={24} color="#FFFFFF" />
+            className="h-10 w-10 items-center justify-center rounded-full active:bg-zinc-200 dark:active:bg-zinc-800/80">
+            <MaterialCommunityIcons name="calendar-month-outline" size={24} color={iconColor} />
           </Pressable>
         </View>
       </View>
 
       {/* Optional Search Input Banner */}
       {searchOpen ? (
-        <View className="border-b border-zinc-800 bg-[#18181B] px-4 py-2">
-          <View className="flex-row items-center rounded-xl bg-zinc-800/90 px-3 py-1.5">
-            <Ionicons name="search" size={18} color="#94A3B8" />
+        <View className="border-b border-zinc-200 bg-white px-4 py-2 dark:border-zinc-800 dark:bg-[#18181B]">
+          <View className="flex-row items-center rounded-xl bg-zinc-200/70 px-3 py-1.5 dark:bg-zinc-800/90">
+            <Ionicons name="search" size={18} color={mutedIcon} />
             <TextInput
               value={searchQuery}
               onChangeText={setSearchQuery}
               placeholder="Search category, note, or amount..."
-              placeholderTextColor="#71717A"
+              placeholderTextColor={mutedIcon}
               autoFocus
-              className="ml-2 flex-1 text-sm text-white"
+              className="ml-2 flex-1 text-sm text-zinc-900 dark:text-white"
             />
             {searchQuery ? (
               <Pressable onPress={() => setSearchQuery('')}>
-                <Ionicons name="close-circle" size={18} color="#94A3B8" />
+                <Ionicons name="close-circle" size={18} color={mutedIcon} />
               </Pressable>
             ) : null}
           </View>
         </View>
       ) : null}
 
-      {/* Month Selector & Summary Bar (Design exactly matching the screenshot) */}
-      <View className="flex-row items-center justify-between border-b border-zinc-800/40 bg-[#121212] px-4 py-3">
+      {/* Month Selector & Summary Bar */}
+      <View className="flex-row items-center justify-between border-b border-zinc-200/70 bg-[#F2F2F4] px-4 py-3 dark:border-zinc-800/40 dark:bg-[#121212]">
         {/* Left: Month / Year Badge */}
         <Pressable
           onPress={() => {
+            triggerFeedback('tap');
             setPickerYear(Number(monthParts.year));
             setMonthPickerOpen(true);
           }}
-          className="min-w-[70px] rounded-xl bg-[#262626] px-3.5 py-1.5 active:bg-[#333333]">
-          <Text className="text-[11px] font-medium text-zinc-400">{monthParts.year}</Text>
+          className="min-w-[70px] rounded-xl bg-zinc-200 px-3.5 py-1.5 active:bg-zinc-300 dark:bg-[#262626] dark:active:bg-[#333333]">
+          <Text className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{monthParts.year}</Text>
           <View className="flex-row items-center gap-1">
-            <Text className="text-base font-bold text-white">{monthParts.monthShort}</Text>
-            <Ionicons name="chevron-down" size={13} color="#A1A1AA" />
+            <Text className="text-base font-bold text-zinc-900 dark:text-white">{monthParts.monthShort}</Text>
+            <Ionicons name="chevron-down" size={13} color={mutedIcon} />
           </View>
         </Pressable>
 
-        {/* Right: 3 Metric Columns */}
-        <View className="flex-1 flex-row items-center justify-around pl-3">
-          <View className="items-center">
-            <Text className="text-xs font-medium text-zinc-400">Expenses</Text>
-            <Text className="mt-0.5 text-lg font-bold text-white">
-              {formatDisplayAmount(summary?.expenses)}
-            </Text>
-          </View>
-          <View className="items-center">
-            <Text className="text-xs font-medium text-zinc-400">Income</Text>
-            <Text className="mt-0.5 text-lg font-bold text-white">
-              {formatDisplayAmount(summary?.income)}
-            </Text>
-          </View>
-          <View className="items-center">
-            <Text className="text-xs font-medium text-zinc-400">Balance</Text>
-            <Text className="mt-0.5 text-lg font-bold text-white">
-              {formatDisplayAmount(summary?.balance)}
-            </Text>
-          </View>
-        </View>
+        {/* Right: Metrics (Summary first) or a label (Transactions first) */}
+        {settings.homeLayout === 'Summary first' ? metrics : (
+          <Text className="flex-1 text-right text-xs font-medium text-zinc-500 dark:text-zinc-400">Transactions</Text>
+        )}
       </View>
 
       {/* Main Body Content */}
       <ScrollView
-        className="flex-1 bg-[#121212]"
+        className="flex-1 bg-[#F2F2F4] dark:bg-[#121212]"
         contentContainerStyle={{ flexGrow: 1 }}
         refreshControl={
           <RefreshControl
@@ -230,9 +240,9 @@ export default function HomeScreen() {
             <MaterialCommunityIcons
               name="receipt-text-outline"
               size={76}
-              color="#52525B"
+              color={isDark ? '#52525B' : '#A1A1AA'}
             />
-            <Text className="mt-3 text-base font-normal tracking-wide text-zinc-400">
+            <Text className="mt-3 text-base font-normal tracking-wide text-zinc-500 dark:text-zinc-400">
               No records
             </Text>
           </View>
@@ -248,12 +258,22 @@ export default function HomeScreen() {
                   onDelete={(row) => void handleDelete(row)}
                 />
                 {index < filteredTransactions.length - 1 ? (
-                  <View className="h-px bg-zinc-800/80" />
+                  <View className="h-px bg-zinc-200 dark:bg-zinc-800/80" />
                 ) : null}
               </View>
             ))}
           </View>
         )}
+
+        {/* Summary card at the bottom when the user prefers Transactions first */}
+        {settings.homeLayout === 'Transactions first' ? (
+          <View className="mx-4 mb-24 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#18181B]">
+            <Text className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+              {monthParts.monthShort} {monthParts.year}
+            </Text>
+            <View className="mt-2 flex-row">{metrics}</View>
+          </View>
+        ) : null}
       </ScrollView>
 
       {/* Month & Year Picker Modal */}
@@ -267,19 +287,25 @@ export default function HomeScreen() {
           className="flex-1 items-center justify-center bg-black/75 p-5">
           <Pressable
             onPress={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-3xl border border-zinc-800 bg-[#18181B] p-5 shadow-2xl">
+            className="w-full max-w-sm rounded-3xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-[#18181B]">
             {/* Year navigation header */}
-            <View className="flex-row items-center justify-between pb-4 border-b border-zinc-800">
+            <View className="flex-row items-center justify-between pb-4 border-b border-zinc-200 dark:border-zinc-800">
               <Pressable
-                onPress={() => setPickerYear((y) => y - 1)}
-                className="h-9 w-9 items-center justify-center rounded-full bg-zinc-800">
-                <Ionicons name="chevron-back" size={18} color="#FFFFFF" />
+                onPress={() => {
+                  triggerFeedback('tap');
+                  setPickerYear((y) => y - 1);
+                }}
+                className="h-9 w-9 items-center justify-center rounded-full bg-zinc-200 dark:bg-zinc-800">
+                <Ionicons name="chevron-back" size={18} color={iconColor} />
               </Pressable>
-              <Text className="text-lg font-bold text-white">{pickerYear}</Text>
+              <Text className="text-lg font-bold text-zinc-900 dark:text-white">{pickerYear}</Text>
               <Pressable
-                onPress={() => setPickerYear((y) => y + 1)}
-                className="h-9 w-9 items-center justify-center rounded-full bg-zinc-800">
-                <Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
+                onPress={() => {
+                  triggerFeedback('tap');
+                  setPickerYear((y) => y + 1);
+                }}
+                className="h-9 w-9 items-center justify-center rounded-full bg-zinc-200 dark:bg-zinc-800">
+                <Ionicons name="chevron-forward" size={18} color={iconColor} />
               </Pressable>
             </View>
 
@@ -293,9 +319,9 @@ export default function HomeScreen() {
                     key={name}
                     onPress={() => handleSelectMonth(idx)}
                     className={`my-1.5 w-[30%] items-center justify-center rounded-2xl py-3 ${
-                      isSelected ? 'bg-teal-700' : 'bg-zinc-800/60 active:bg-zinc-700'
+                      isSelected ? 'bg-teal-700' : 'bg-zinc-200/70 active:bg-zinc-300 dark:bg-zinc-800/60 dark:active:bg-zinc-700'
                     }`}>
-                    <Text className={`font-semibold ${isSelected ? 'text-white' : 'text-zinc-300'}`}>
+                    <Text className={`font-semibold ${isSelected ? 'text-white' : 'text-zinc-600 dark:text-zinc-300'}`}>
                       {name}
                     </Text>
                   </Pressable>
@@ -304,21 +330,22 @@ export default function HomeScreen() {
             </View>
 
             {/* Quick Actions */}
-            <View className="mt-4 flex-row items-center justify-between pt-3 border-t border-zinc-800">
+            <View className="mt-4 flex-row items-center justify-between pt-3 border-t border-zinc-200 dark:border-zinc-800">
               <Pressable
                 onPress={() => {
+                  triggerFeedback('tap');
                   const nowKey = currentMonthKey();
                   setSelectedMonth(nowKey);
                   setMonthPickerOpen(false);
                   void loadData(nowKey);
                 }}
-                className="rounded-xl px-3 py-2 bg-zinc-800">
-                <Text className="text-xs font-medium text-teal-400">Current Month</Text>
+                className="rounded-xl px-3 py-2 bg-zinc-200 dark:bg-zinc-800">
+                <Text className="text-xs font-medium text-teal-600 dark:text-teal-400">Current Month</Text>
               </Pressable>
               <Pressable
                 onPress={() => setMonthPickerOpen(false)}
-                className="rounded-xl px-4 py-2 bg-zinc-800">
-                <Text className="text-xs font-medium text-zinc-300">Close</Text>
+                className="rounded-xl px-4 py-2 bg-zinc-200 dark:bg-zinc-800">
+                <Text className="text-xs font-medium text-zinc-600 dark:text-zinc-300">Close</Text>
               </Pressable>
             </View>
           </Pressable>
@@ -337,16 +364,16 @@ export default function HomeScreen() {
           <Pressable
             onPress={(e) => e.stopPropagation()}
             style={{ paddingTop: Math.max(insets.top, 16), paddingBottom: Math.max(insets.bottom, 16) }}
-            className="w-3/4 max-w-xs bg-[#18181B] px-5 justify-between border-r border-zinc-800 shadow-2xl">
+            className="w-3/4 max-w-xs bg-white px-5 justify-between border-r border-zinc-200 shadow-2xl dark:border-zinc-800 dark:bg-[#18181B]">
             <View className="gap-5">
               {/* App title and user header */}
-              <View className="flex-row items-center justify-between pb-3 border-b border-zinc-800">
+              <View className="flex-row items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
                 <View>
-                  <Text className="text-xl font-bold text-white">Money Tracker</Text>
-                  <Text className="text-xs text-zinc-400 mt-0.5">{user?.name || user?.email || 'Personal Finance'}</Text>
+                  <Text className="text-xl font-bold text-zinc-900 dark:text-white">Money Tracker</Text>
+                  <Text className="text-xs text-zinc-500 mt-0.5 dark:text-zinc-400">{user?.name || user?.email || 'Personal Finance'}</Text>
                 </View>
                 <Pressable onPress={() => setMenuOpen(false)}>
-                  <Ionicons name="close" size={24} color="#94A3B8" />
+                  <Ionicons name="close" size={24} color={mutedIcon} />
                 </Pressable>
               </View>
 
@@ -354,47 +381,53 @@ export default function HomeScreen() {
               <View className="gap-2">
                 <Pressable
                   onPress={() => {
+                    triggerFeedback('tap');
                     setMenuOpen(false);
                     router.push('/(tabs)/budgets');
                   }}
-                  className="flex-row items-center gap-3 rounded-2xl bg-zinc-800/60 p-3.5 active:bg-zinc-700">
+                  className="flex-row items-center gap-3 rounded-2xl bg-zinc-200/60 p-3.5 active:bg-zinc-300 dark:bg-zinc-800/60 dark:active:bg-zinc-700">
                   <MaterialCommunityIcons name="chart-pie" size={22} color="#14B8A6" />
-                  <Text className="font-semibold text-white">Charts & Budgets</Text>
+                  <Text className="font-semibold text-zinc-900 dark:text-white">Charts & Budgets</Text>
                 </Pressable>
 
                 <Pressable
                   onPress={() => {
+                    triggerFeedback('tap');
                     setMenuOpen(false);
                     router.push('/(tabs)/transactions');
                   }}
-                  className="flex-row items-center gap-3 rounded-2xl bg-zinc-800/60 p-3.5 active:bg-zinc-700">
+                  className="flex-row items-center gap-3 rounded-2xl bg-zinc-200/60 p-3.5 active:bg-zinc-300 dark:bg-zinc-800/60 dark:active:bg-zinc-700">
                   <MaterialCommunityIcons name="script-text-outline" size={22} color="#14B8A6" />
-                  <Text className="font-semibold text-white">Reports & History</Text>
+                  <Text className="font-semibold text-zinc-900 dark:text-white">Reports & History</Text>
                 </Pressable>
 
                 <Pressable
                   onPress={() => {
+                    triggerFeedback('tap');
                     setMenuOpen(false);
                     router.push('/(tabs)/settings');
                   }}
-                  className="flex-row items-center gap-3 rounded-2xl bg-zinc-800/60 p-3.5 active:bg-zinc-700">
+                  className="flex-row items-center gap-3 rounded-2xl bg-zinc-200/60 p-3.5 active:bg-zinc-300 dark:bg-zinc-800/60 dark:active:bg-zinc-700">
                   <Ionicons name="settings-outline" size={22} color="#14B8A6" />
-                  <Text className="font-semibold text-white">Settings & Profile</Text>
+                  <Text className="font-semibold text-zinc-900 dark:text-white">Settings & Profile</Text>
                 </Pressable>
               </View>
 
               {/* Currency Selector */}
-              <View className="rounded-2xl bg-zinc-800/40 p-3.5 gap-2">
-                <Text className="text-xs font-medium text-zinc-400">Currency</Text>
+              <View className="rounded-2xl bg-zinc-100 p-3.5 gap-2 dark:bg-zinc-800/40">
+                <Text className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Currency</Text>
                 <View className="flex-row gap-2">
                   {(['MMK', 'USD'] as const).map((curr) => (
                     <Pressable
                       key={curr}
-                      onPress={() => void setCurrency(curr)}
+                      onPress={() => {
+                        triggerFeedback('tap');
+                        void setCurrency(curr);
+                      }}
                       className={`flex-1 items-center py-2 rounded-xl ${
-                        currency === curr ? 'bg-teal-700' : 'bg-zinc-800'
+                        currency === curr ? 'bg-teal-700' : 'bg-zinc-200 dark:bg-zinc-800'
                       }`}>
-                      <Text className={`text-xs font-semibold ${currency === curr ? 'text-white' : 'text-zinc-300'}`}>
+                      <Text className={`text-xs font-semibold ${currency === curr ? 'text-white' : 'text-zinc-700 dark:text-zinc-300'}`}>
                         {curr}
                       </Text>
                     </Pressable>

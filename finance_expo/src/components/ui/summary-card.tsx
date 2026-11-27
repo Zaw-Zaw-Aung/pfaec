@@ -1,5 +1,7 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+
+import { AppText as Text } from '@/components/ui/app-text';
 
 type SummaryCardProps = {
   label: string;

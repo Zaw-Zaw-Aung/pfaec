@@ -1,11 +1,14 @@
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
-import { Pressable, Text, useColorScheme, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+
+import { AppText as Text } from '@/components/ui/app-text';
+import { usePreferences } from '@/context/preferences-context';
 
 function MoneyTrackerTabBar({ state, descriptors, navigateToTab, insets }: BottomTabBarProps) {
-  const scheme = useColorScheme();
-  const dark = scheme === 'dark';
+  const { resolvedTheme, triggerFeedback } = usePreferences();
+  const dark = resolvedTheme === 'dark';
 
   const activeColor = dark ? '#14B8A6' : '#0F766E';
   const inactiveColor = '#71717A';
@@ -15,12 +18,13 @@ function MoneyTrackerTabBar({ state, descriptors, navigateToTab, insets }: Botto
       style={{
         paddingBottom: Math.max(insets?.bottom ?? 0, 6),
       }}
-      className="flex-row items-center justify-between border-t border-zinc-800 bg-[#121212] px-3 pt-1.5 dark:border-zinc-800 dark:bg-[#121212]">
+      className="flex-row items-center justify-between border-t border-zinc-200 bg-[#F2F2F4] px-3 pt-1.5 dark:border-zinc-800 dark:bg-[#121212]">
       {state.routes.map((route, index) => {
         const isFocused = state.index === index;
         const { options } = descriptors[route.key];
 
         const onPress = () => {
+          triggerFeedback('tap');
           navigateToTab(route.key);
         };
 

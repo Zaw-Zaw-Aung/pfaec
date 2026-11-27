@@ -208,6 +208,14 @@ export const localApi = {
     writeDb(db);
   },
 
+  clearAllData(token: string | null) {
+    const user = requireUser(token);
+    const db = readDb();
+    db.transactions = db.transactions.filter((item) => item.userId !== user.id);
+    db.budgets = db.budgets.filter((item) => item.userId !== user.id);
+    writeDb(db);
+  },
+
   summary(token: string | null, month = currentMonthKey()): MonthSummary {
     const rows = this.listTransactions(token, {
       from: `${month}-01`,

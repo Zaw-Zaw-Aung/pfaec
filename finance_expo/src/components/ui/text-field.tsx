@@ -1,4 +1,6 @@
-import { Text, TextInput, View, type KeyboardTypeOptions, type TextInputProps } from 'react-native';
+import { TextInput, View, type KeyboardTypeOptions, type TextInputProps } from 'react-native';
+
+import { AppText as Text } from '@/components/ui/app-text';
 
 type TextFieldProps = TextInputProps & {
   label: string;

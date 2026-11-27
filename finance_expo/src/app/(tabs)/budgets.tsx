@@ -7,16 +7,16 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  Text,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppText as Text } from '@/components/ui/app-text';
 import { getCategoryIconName } from '@/constants/categories';
 import { usePreferences } from '@/context/preferences-context';
 import { financeApi } from '@/services/api';
 import { formatCurrency } from '@/utils/currency';
-import { currentMonthKey, toISODate } from '@/utils/dates';
+import { toISODate } from '@/utils/dates';
 import { getErrorMessage } from '@/utils/errors';
 import type { Transaction } from '@/types/finance';
 
@@ -25,7 +25,8 @@ type TabType = 'expense' | 'income';
 
 export default function ChartsScreen() {
   const insets = useSafeAreaInsets();
-  const { currency } = usePreferences();
+  const { currency, resolvedTheme, triggerFeedback } = usePreferences();
+  const isDark = resolvedTheme === 'dark';
 
   const [activeTab, setActiveTab] = useState<TabType>('expense');
   const [periodType, setPeriodType] = useState<PeriodType>('Month');
@@ -34,7 +35,6 @@ export default function ChartsScreen() {
   // Date selection state
   const [currentDate, setCurrentDate] = useState(new Date());
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -106,7 +106,6 @@ export default function ChartsScreen() {
     } catch (err) {
       setError(getErrorMessage(err, 'Could not load chart data.'));
     } finally {
-      setLoading(false);
       setRefreshing(false);
     }
   }, [dateRange.from, dateRange.to]);
@@ -140,38 +139,44 @@ export default function ChartsScreen() {
   }, [transactions, activeTab]);
 
   return (
-    <View className="flex-1 bg-[#121212] dark:bg-[#121212]">
-      <StatusBar style="light" />
+    <View className="flex-1 bg-[#F2F2F4] dark:bg-[#121212]">
+      <StatusBar style={isDark ? 'light' : 'dark'} />
 
       {/* Header Bar matching Image 1 */}
       <View
         style={{ paddingTop: Math.max(insets.top, 10) }}
-        className="flex-row items-center justify-between border-b border-zinc-800/60 bg-[#121212] px-4 pb-3">
+        className="flex-row items-center justify-between border-b border-zinc-200/70 dark:border-zinc-800/60 bg-[#F2F2F4] dark:bg-[#121212] px-4 pb-3">
         {/* Placeholder for left balance */}
         <View className="w-10" />
 
         {/* Center: Segmented Toggle (Expenses | Income) */}
-        <View className="flex-row rounded-xl border border-zinc-700 bg-zinc-900/90 p-0.5">
+        <View className="flex-row rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-100/80 dark:bg-zinc-900/90 p-0.5">
           <Pressable
-            onPress={() => setActiveTab('expense')}
+            onPress={() => {
+              triggerFeedback('tap');
+              setActiveTab('expense');
+            }}
             className={`rounded-lg px-5 py-1.5 ${
-              activeTab === 'expense' ? 'bg-white' : 'bg-transparent'
+              activeTab === 'expense' ? 'bg-zinc-900 dark:bg-white' : 'bg-transparent'
             }`}>
             <Text
               className={`text-sm font-semibold ${
-                activeTab === 'expense' ? 'text-black' : 'text-zinc-300'
+                activeTab === 'expense' ? 'text-white dark:text-black' : 'text-zinc-600 dark:text-zinc-300'
               }`}>
               Expenses
             </Text>
           </Pressable>
           <Pressable
-            onPress={() => setActiveTab('income')}
+            onPress={() => {
+              triggerFeedback('tap');
+              setActiveTab('income');
+            }}
             className={`rounded-lg px-5 py-1.5 ${
-              activeTab === 'income' ? 'bg-white' : 'bg-transparent'
+              activeTab === 'income' ? 'bg-zinc-900 dark:bg-white' : 'bg-transparent'
             }`}>
             <Text
               className={`text-sm font-semibold ${
-                activeTab === 'income' ? 'text-black' : 'text-zinc-300'
+                activeTab === 'income' ? 'text-white dark:text-black' : 'text-zinc-600 dark:text-zinc-300'
               }`}>
               Income
             </Text>
@@ -181,34 +186,46 @@ export default function ChartsScreen() {
         {/* Right: Period Dropdown Button */}
         <Pressable
           hitSlop={8}
-          onPress={() => setMenuOpen(true)}
-          className="h-10 w-10 items-center justify-center rounded-full active:bg-zinc-800">
-          <MaterialCommunityIcons name="calendar-month-outline" size={24} color="#FFFFFF" />
+          onPress={() => {
+            triggerFeedback('tap');
+            setMenuOpen(true);
+          }}
+          className="h-10 w-10 items-center justify-center rounded-full active:bg-zinc-200 dark:active:bg-zinc-800">
+          <MaterialCommunityIcons name="calendar-month-outline" size={24} color={isDark ? '#FFFFFF' : '#18181B'} />
         </Pressable>
       </View>
 
       {/* Subheader Date Navigation Bar: < Dec 2025 Jan 2026 > */}
-      <View className="flex-row items-center justify-between border-b border-zinc-800/40 bg-[#121212] px-4 py-3">
+      <View className="flex-row items-center justify-between border-b border-zinc-200/40 dark:border-zinc-800/40 bg-[#F2F2F4] dark:bg-[#121212] px-4 py-3">
         <Pressable
           hitSlop={12}
-          onPress={() => shiftPeriod(-1)}
+          onPress={() => {
+            triggerFeedback('tap');
+            shiftPeriod(-1);
+          }}
           className="h-8 w-8 items-center justify-center">
-          <Ionicons name="chevron-back" size={20} color="#FFFFFF" />
+          <Ionicons name="chevron-back" size={20} color={isDark ? '#FFFFFF' : '#18181B'} />
         </Pressable>
 
         <View className="flex-row items-center justify-center gap-6">
           {dateRange.prevLabel ? (
-            <Pressable onPress={() => shiftPeriod(-1)}>
+            <Pressable onPress={() => {
+              triggerFeedback('tap');
+              shiftPeriod(-1);
+            }}>
               <Text className="text-sm font-medium text-zinc-500">
                 {dateRange.prevLabel}
               </Text>
             </Pressable>
           ) : null}
-          <Text className="text-sm font-bold text-white tracking-wide">
+          <Text className="text-sm font-bold text-zinc-900 dark:text-white tracking-wide">
             {dateRange.label}
           </Text>
           {dateRange.nextLabel ? (
-            <Pressable onPress={() => shiftPeriod(1)}>
+            <Pressable onPress={() => {
+              triggerFeedback('tap');
+              shiftPeriod(1);
+            }}>
               <Text className="text-sm font-medium text-zinc-500">
                 {dateRange.nextLabel}
               </Text>
@@ -218,15 +235,18 @@ export default function ChartsScreen() {
 
         <Pressable
           hitSlop={12}
-          onPress={() => shiftPeriod(1)}
+          onPress={() => {
+            triggerFeedback('tap');
+            shiftPeriod(1);
+          }}
           className="h-8 w-8 items-center justify-center">
-          <Ionicons name="chevron-forward" size={20} color="#FFFFFF" />
+          <Ionicons name="chevron-forward" size={20} color={isDark ? '#FFFFFF' : '#18181B'} />
         </Pressable>
       </View>
 
       {/* Main Body Content */}
       <ScrollView
-        className="flex-1 bg-[#121212]"
+        className="flex-1 bg-[#F2F2F4] dark:bg-[#121212]"
         contentContainerStyle={{ flexGrow: 1 }}
         refreshControl={
           <RefreshControl
@@ -240,8 +260,8 @@ export default function ChartsScreen() {
           />
         }>
         {error ? (
-          <View className="m-4 rounded-xl bg-red-950/40 p-3 border border-red-900/50">
-            <Text className="text-center text-xs text-red-400">{error}</Text>
+          <View className="m-4 rounded-xl bg-red-50 dark:bg-red-950/40 p-3 border border-red-200 dark:border-red-900/50">
+            <Text className="text-center text-xs text-rose-600 dark:text-red-400">{error}</Text>
           </View>
         ) : null}
 
@@ -251,9 +271,9 @@ export default function ChartsScreen() {
             <MaterialCommunityIcons
               name="receipt-text-outline"
               size={76}
-              color="#52525B"
+              color={isDark ? '#52525B' : '#A1A1AA'}
             />
-            <Text className="mt-3 text-base font-normal tracking-wide text-zinc-400">
+            <Text className="mt-3 text-base font-normal tracking-wide text-zinc-500 dark:text-zinc-400">
               No records
             </Text>
           </View>
@@ -261,13 +281,13 @@ export default function ChartsScreen() {
           /* Breakdown list of categories */
           <View className="p-4 pb-24">
             {/* Total Card */}
-            <View className="mb-4 rounded-2xl bg-zinc-900/90 p-4 border border-zinc-800">
-              <Text className="text-xs font-medium text-zinc-400">
+            <View className="mb-4 rounded-2xl bg-zinc-100/80 dark:bg-zinc-900/90 p-4 border border-zinc-200 dark:border-zinc-800">
+              <Text className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
                 Total {activeTab === 'expense' ? 'Expenses' : 'Income'}
               </Text>
               <Text
                 className={`mt-1 text-2xl font-bold ${
-                  activeTab === 'expense' ? 'text-red-400' : 'text-emerald-400'
+                  activeTab === 'expense' ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'
                 }`}>
                 {formatCurrency(breakdown.total, currency)}
               </Text>
@@ -278,32 +298,32 @@ export default function ChartsScreen() {
               {breakdown.items.map((item) => (
                 <View
                   key={item.category}
-                  className="rounded-2xl bg-zinc-900/60 p-3.5 border border-zinc-800/80">
+                  className="rounded-2xl bg-zinc-100/80 dark:bg-zinc-900/60 p-3.5 border border-zinc-200/80 dark:border-zinc-800/80">
                   <View className="flex-row items-center justify-between">
                     <View className="flex-row items-center gap-3">
-                      <View className="h-10 w-10 items-center justify-center rounded-full bg-zinc-800 border border-zinc-700/80">
+                      <View className="h-10 w-10 items-center justify-center rounded-full bg-zinc-200 dark:bg-zinc-800 border border-zinc-300/80 dark:border-zinc-700/80">
                         <MaterialCommunityIcons
                           name={item.icon}
                           size={20}
-                          color="#FFFFFF"
+                          color={isDark ? '#FFFFFF' : '#18181B'}
                         />
                       </View>
                       <View>
-                        <Text className="text-sm font-semibold text-white">
+                        <Text className="text-sm font-semibold text-zinc-900 dark:text-white">
                           {item.category}
                         </Text>
-                        <Text className="text-xs text-zinc-400">
+                        <Text className="text-xs text-zinc-500 dark:text-zinc-400">
                           {item.percentage.toFixed(1)}%
                         </Text>
                       </View>
                     </View>
-                    <Text className="text-sm font-bold text-white">
+                    <Text className="text-sm font-bold text-zinc-900 dark:text-white">
                       {formatCurrency(item.amount, currency)}
                     </Text>
                   </View>
 
                   {/* Progress Bar */}
-                  <View className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
+                  <View className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
                     <View
                       style={{ width: `${Math.min(item.percentage, 100)}%` }}
                       className={`h-full rounded-full ${
@@ -332,20 +352,21 @@ export default function ChartsScreen() {
               top: Math.max(insets.top, 10) + 40,
               right: 16,
             }}
-            className="absolute min-w-[140px] rounded-2xl border border-zinc-800 bg-[#1C1C1E] py-2 shadow-2xl">
+            className="absolute min-w-[140px] rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] py-2 shadow-2xl">
             {(['Week', 'Month', 'Year', 'Period'] as const).map((period) => {
               const isSelected = periodType === period;
               return (
                 <Pressable
                   key={period}
                   onPress={() => {
+                    triggerFeedback('tap');
                     setPeriodType(period);
                     setMenuOpen(false);
                   }}
-                  className="flex-row items-center justify-between px-4 py-2.5 active:bg-zinc-800">
+                  className="flex-row items-center justify-between px-4 py-2.5 active:bg-zinc-200 dark:active:bg-zinc-800">
                   <Text
                     className={`text-sm font-medium ${
-                      isSelected ? 'text-white' : 'text-zinc-300'
+                      isSelected ? 'text-zinc-900 dark:text-white' : 'text-zinc-600 dark:text-zinc-300'
                     }`}>
                     {period}
                   </Text>

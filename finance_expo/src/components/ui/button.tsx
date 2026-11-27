@@ -1,4 +1,6 @@
-import { ActivityIndicator, Pressable, Text } from 'react-native';
+import { ActivityIndicator, Pressable } from 'react-native';
+
+import { AppText as Text } from '@/components/ui/app-text';
 
 type ButtonProps = {
   title: string;

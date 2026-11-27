@@ -17,6 +17,7 @@ expo-env.d.ts
 *.p12
 *.key
 *.mobileprovision
+*.keystore
 
 # Metro
 .metro-health-check*
@@ -25,19 +26,36 @@ expo-env.d.ts
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+pnpm-debug.log*
+*.log
 
-# macOS
+# OS
 .DS_Store
+Thumbs.db
 *.pem
 
-# local env files
-.env*.local
+# env / secrets
+.env
+.env.*
+!.env.example
+!.env.sample
 
 # typescript
 *.tsbuildinfo
+
+# test / coverage
+coverage/
 
 example
 
 # generated native folders
 /ios
 /android
+
+# local agent / IDE skill copies
+.agents/
+.claude/
+.qoder/
+.trae/
+.windsurf/
+.cursor/

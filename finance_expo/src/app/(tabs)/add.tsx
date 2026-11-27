@@ -2,19 +2,19 @@ import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   Alert,
   Modal,
   Platform,
   Pressable,
   ScrollView,
-  Text,
   TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppText as Text } from '@/components/ui/app-text';
 import {
   categoryItemsFor,
   loadStoredCategories,
@@ -31,7 +31,8 @@ type TabType = 'expense' | 'income' | 'transfer';
 
 export default function AddScreen() {
   const insets = useSafeAreaInsets();
-  const { currency } = usePreferences();
+  const { currency, resolvedTheme, triggerFeedback } = usePreferences();
+  const isDark = resolvedTheme === 'dark';
 
   const [activeTab, setActiveTab] = useState<TabType>('expense');
   const [selectedCategory, setSelectedCategory] = useState<CategoryItem | null>(null);
@@ -43,19 +44,21 @@ export default function AddScreen() {
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const [refreshKey, setRefreshKey] = useState(0);
+  // Bumped only to force a re-render so freshly loaded categories are picked up.
+  const [, refreshCategories] = useState(0);
 
   useFocusEffect(
     useCallback(() => {
       loadStoredCategories().then(() => {
-        setRefreshKey((k) => k + 1);
+        refreshCategories((n) => n + 1);
       });
     }, []),
   );
 
-  const categories = useMemo(() => categoryItemsFor(activeTab), [activeTab, refreshKey]);
+  const categories = categoryItemsFor(activeTab);
 
   function handleCategoryPress(item: CategoryItem) {
+    triggerFeedback('tap');
     if (item.id === 'Settings') {
       router.push('/category-settings');
       return;
@@ -67,6 +70,7 @@ export default function AddScreen() {
   }
 
   function handleKeypadPress(key: string) {
+    triggerFeedback('tap');
     if (key === 'C') {
       setAmount('');
     } else if (key === 'DEL') {
@@ -101,9 +105,11 @@ export default function AddScreen() {
         note: note.trim() || undefined,
       });
 
+      triggerFeedback('success');
       setSelectedCategory(null);
       router.replace('/(tabs)');
     } catch (err) {
+      triggerFeedback('error');
       Alert.alert('Could not save', getErrorMessage(err));
     } finally {
       setSubmitting(false);
@@ -111,41 +117,47 @@ export default function AddScreen() {
   }
 
   return (
-    <View className="flex-1 bg-[#121212] dark:bg-[#121212]">
-      <StatusBar style="light" />
+    <View className="flex-1 bg-[#F2F2F4] dark:bg-[#121212]">
+      <StatusBar style={isDark ? 'light' : 'dark'} />
 
       {/* Top Header */}
       <View
         style={{ paddingTop: Math.max(insets.top, 10) }}
-        className="flex-row items-center justify-between border-b border-zinc-800/60 bg-[#121212] px-4 pb-3">
+        className="flex-row items-center justify-between border-b border-zinc-200 dark:border-zinc-800/60 bg-[#F2F2F4] dark:bg-[#121212] px-4 pb-3">
         <Pressable
           hitSlop={8}
-          onPress={() => router.back()}
+          onPress={() => {
+            triggerFeedback('tap');
+            router.back();
+          }}
           className="py-1">
-          <Text className="text-base font-normal text-zinc-300">Cancel</Text>
+          <Text className="text-base font-normal text-zinc-600 dark:text-zinc-300">Cancel</Text>
         </Pressable>
 
-        <Text className="text-lg font-bold tracking-tight text-white">Add</Text>
+        <Text className="text-lg font-bold tracking-tight text-zinc-900 dark:text-white">Add</Text>
 
         <View className="w-12" />
       </View>
 
       {/* 3 Segmented Tabs: Expense | Income | Transfer */}
-      <View className="px-4 py-3 bg-[#121212]">
-        <View className="flex-row rounded-xl border border-zinc-700 bg-zinc-900/90 p-0.5">
+      <View className="px-4 py-3 bg-[#F2F2F4] dark:bg-[#121212]">
+        <View className="flex-row rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-100/80 dark:bg-zinc-900/90 p-0.5">
           {(['expense', 'income', 'transfer'] as const).map((tab) => {
             const isSelected = activeTab === tab;
             const label = tab === 'expense' ? 'Expense' : tab === 'income' ? 'Income' : 'Transfer';
             return (
               <Pressable
                 key={tab}
-                onPress={() => setActiveTab(tab)}
+                onPress={() => {
+                  triggerFeedback('tap');
+                  setActiveTab(tab);
+                }}
                 className={`flex-1 items-center justify-center rounded-lg py-2 ${
-                  isSelected ? 'bg-white' : 'bg-transparent'
+                  isSelected ? 'bg-zinc-900 dark:bg-white' : 'bg-transparent'
                 }`}>
                 <Text
                   className={`text-sm font-semibold capitalize ${
-                    isSelected ? 'text-black' : 'text-zinc-300'
+                    isSelected ? 'text-white dark:text-black' : 'text-zinc-600 dark:text-zinc-300'
                   }`}>
                   {label}
                 </Text>
@@ -166,16 +178,16 @@ export default function AddScreen() {
               key={item.id}
               onPress={() => handleCategoryPress(item)}
               className="my-3 w-1/4 items-center justify-center active:opacity-75">
-              <View className="h-14 w-14 items-center justify-center rounded-full border border-zinc-700/80 bg-zinc-800/80">
+              <View className="h-14 w-14 items-center justify-center rounded-full border border-zinc-300/80 dark:border-zinc-700/80 bg-zinc-200/80 dark:bg-zinc-800/80">
                 <MaterialCommunityIcons
                   name={item.icon as any}
                   size={26}
-                  color="#FFFFFF"
+                  color={isDark ? '#FFFFFF' : '#18181B'}
                 />
               </View>
               <Text
                 numberOfLines={1}
-                className="mt-2 text-xs font-normal text-zinc-200 text-center">
+                className="mt-2 text-xs font-normal text-zinc-800 dark:text-zinc-200 text-center">
                 {item.label}
               </Text>
             </Pressable>
@@ -195,53 +207,56 @@ export default function AddScreen() {
           <Pressable
             onPress={(e) => e.stopPropagation()}
             style={{ paddingBottom: Math.max(insets.bottom, 16) }}
-            className="rounded-t-3xl border-t border-zinc-800 bg-[#18181B] px-5 pt-4 shadow-2xl">
+            className="rounded-t-3xl border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] px-5 pt-4 shadow-2xl">
             {/* Top Bar with selected category */}
-            <View className="flex-row items-center justify-between pb-3 border-b border-zinc-800">
+            <View className="flex-row items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
               <View className="flex-row items-center gap-3">
                 <View className="h-10 w-10 items-center justify-center rounded-full bg-teal-700">
                   <MaterialCommunityIcons
                     name={(selectedCategory?.icon as any) || 'tag-outline'}
                     size={22}
-                    color="#FFFFFF"
+                    color={isDark ? '#FFFFFF' : '#18181B'}
                   />
                 </View>
                 <View>
-                  <Text className="text-base font-bold text-white">
+                  <Text className="text-base font-bold text-zinc-900 dark:text-white">
                     {selectedCategory?.label}
                   </Text>
-                  <Text className="text-xs text-zinc-400 capitalize">
+                  <Text className="text-xs text-zinc-500 dark:text-zinc-400 capitalize">
                     {activeTab}
                   </Text>
                 </View>
               </View>
 
               <Pressable
-                onPress={() => setShowDatePicker(true)}
-                className="flex-row items-center gap-1.5 rounded-xl bg-zinc-800 px-3 py-1.5">
+                onPress={() => {
+                  triggerFeedback('tap');
+                  setShowDatePicker(true);
+                }}
+                className="flex-row items-center gap-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 px-3 py-1.5">
                 <Ionicons name="calendar-outline" size={16} color="#14B8A6" />
-                <Text className="text-xs font-semibold text-zinc-200">
+                <Text className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
                   {toISODate(date)}
                 </Text>
               </Pressable>
             </View>
 
             {/* Note input */}
-            <View className="my-3 flex-row items-center rounded-2xl bg-zinc-900 px-3.5 py-2">
-              <Ionicons name="create-outline" size={18} color="#71717A" />
+            <View className="my-3 flex-row items-center rounded-2xl bg-zinc-100 dark:bg-zinc-900 px-3.5 py-2">
+              <Ionicons name="create-outline" size={18} color={isDark ? '#A1A1AA' : '#71717A'} />
               <TextInput
                 value={note}
                 onChangeText={setNote}
                 placeholder="Write a note (optional)..."
-                placeholderTextColor="#71717A"
-                className="ml-2.5 flex-1 text-sm text-white"
+                placeholderTextColor={isDark ? '#71717A' : '#A1A1AA'}
+                className="ml-2.5 flex-1 text-sm text-zinc-900 dark:text-white"
               />
             </View>
 
             {/* Amount Display */}
-            <View className="mb-4 flex-row items-center justify-between rounded-2xl bg-zinc-900 px-4 py-3">
-              <Text className="text-xs font-semibold text-zinc-400">{currency}</Text>
-              <Text className="text-2xl font-bold tracking-tight text-white">
+            <View className="mb-4 flex-row items-center justify-between rounded-2xl bg-zinc-100 dark:bg-zinc-900 px-4 py-3">
+              <Text className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">{currency}</Text>
+              <Text className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
                 {amount || '0'}
               </Text>
             </View>
@@ -253,8 +268,8 @@ export default function AddScreen() {
                   <Pressable
                     key={k}
                     onPress={() => handleKeypadPress(k)}
-                    className="flex-1 items-center justify-center rounded-2xl bg-zinc-800/80 py-3.5 active:bg-zinc-700">
-                    <Text className="text-xl font-semibold text-white">{k}</Text>
+                    className="flex-1 items-center justify-center rounded-2xl bg-zinc-200/80 dark:bg-zinc-800/80 py-3.5 active:bg-zinc-300 dark:active:bg-zinc-700">
+                    <Text className="text-xl font-semibold text-zinc-900 dark:text-white">{k}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -263,8 +278,8 @@ export default function AddScreen() {
                   <Pressable
                     key={k}
                     onPress={() => handleKeypadPress(k)}
-                    className="flex-1 items-center justify-center rounded-2xl bg-zinc-800/80 py-3.5 active:bg-zinc-700">
-                    <Text className="text-xl font-semibold text-white">{k}</Text>
+                    className="flex-1 items-center justify-center rounded-2xl bg-zinc-200/80 dark:bg-zinc-800/80 py-3.5 active:bg-zinc-300 dark:active:bg-zinc-700">
+                    <Text className="text-xl font-semibold text-zinc-900 dark:text-white">{k}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -273,26 +288,26 @@ export default function AddScreen() {
                   <Pressable
                     key={k}
                     onPress={() => handleKeypadPress(k)}
-                    className="flex-1 items-center justify-center rounded-2xl bg-zinc-800/80 py-3.5 active:bg-zinc-700">
-                    <Text className="text-xl font-semibold text-white">{k}</Text>
+                    className="flex-1 items-center justify-center rounded-2xl bg-zinc-200/80 dark:bg-zinc-800/80 py-3.5 active:bg-zinc-300 dark:active:bg-zinc-700">
+                    <Text className="text-xl font-semibold text-zinc-900 dark:text-white">{k}</Text>
                   </Pressable>
                 ))}
               </View>
               <View className="flex-row gap-2">
                 <Pressable
                   onPress={() => handleKeypadPress('.')}
-                  className="flex-1 items-center justify-center rounded-2xl bg-zinc-800/80 py-3.5 active:bg-zinc-700">
-                  <Text className="text-xl font-semibold text-white">.</Text>
+                  className="flex-1 items-center justify-center rounded-2xl bg-zinc-200/80 dark:bg-zinc-800/80 py-3.5 active:bg-zinc-300 dark:active:bg-zinc-700">
+                  <Text className="text-xl font-semibold text-zinc-900 dark:text-white">.</Text>
                 </Pressable>
                 <Pressable
                   onPress={() => handleKeypadPress('0')}
-                  className="flex-1 items-center justify-center rounded-2xl bg-zinc-800/80 py-3.5 active:bg-zinc-700">
-                  <Text className="text-xl font-semibold text-white">0</Text>
+                  className="flex-1 items-center justify-center rounded-2xl bg-zinc-200/80 dark:bg-zinc-800/80 py-3.5 active:bg-zinc-300 dark:active:bg-zinc-700">
+                  <Text className="text-xl font-semibold text-zinc-900 dark:text-white">0</Text>
                 </Pressable>
                 <Pressable
                   onPress={() => handleKeypadPress('DEL')}
-                  className="flex-1 items-center justify-center rounded-2xl bg-zinc-800/80 py-3.5 active:bg-zinc-700">
-                  <Ionicons name="backspace-outline" size={22} color="#FFFFFF" />
+                  className="flex-1 items-center justify-center rounded-2xl bg-zinc-200/80 dark:bg-zinc-800/80 py-3.5 active:bg-zinc-300 dark:active:bg-zinc-700">
+                  <Ionicons name="backspace-outline" size={22} color={isDark ? '#FFFFFF' : '#18181B'} />
                 </Pressable>
               </View>
 
@@ -302,11 +317,11 @@ export default function AddScreen() {
                 onPress={() => void handleSaveTransaction()}
                 className={`mt-2 flex-row items-center justify-center rounded-2xl py-3.5 ${
                   submitting || !amount || Number(amount) <= 0
-                    ? 'bg-zinc-800 opacity-50'
+                    ? 'bg-zinc-200 dark:bg-zinc-800 opacity-50'
                     : 'bg-teal-700 active:bg-teal-600'
                 }`}>
-                <Ionicons name="checkmark-sharp" size={22} color="#FFFFFF" />
-                <Text className="ml-2 text-base font-bold text-white">
+                <Ionicons name="checkmark-sharp" size={22} color={isDark ? '#FFFFFF' : '#18181B'} />
+                <Text className="ml-2 text-base font-bold text-zinc-900 dark:text-white">
                   {submitting ? 'Saving...' : 'Save Record'}
                 </Text>
               </Pressable>

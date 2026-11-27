@@ -173,6 +173,16 @@ export const financeApi = {
     );
   },
 
+  async clearAllData(): Promise<void> {
+    const token = await tokenStore.get();
+    await withFallback(
+      async () => {
+        await api.delete('/api/data');
+      },
+      () => localApi.clearAllData(token),
+    );
+  },
+
   async getSummary(month = currentMonthKey()): Promise<MonthSummary> {
     const token = await tokenStore.get();
     return withFallback(

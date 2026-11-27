@@ -1,7 +1,9 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 
+import { AppText as Text } from '@/components/ui/app-text';
+import { usePreferences } from '@/context/preferences-context';
 import { getCategoryIconName } from '@/constants/categories';
 import { formatCurrency } from '@/utils/currency';
 import { formatDisplayDate } from '@/utils/dates';
@@ -15,6 +17,8 @@ type TransactionListItemProps = {
 };
 
 export function TransactionListItem({ item, currency, onEdit, onDelete }: TransactionListItemProps) {
+  const { resolvedTheme, triggerFeedback } = usePreferences();
+  const isDark = resolvedTheme === 'dark';
   const income = item.type === 'income';
   const iconName = getCategoryIconName(item.category);
 
@@ -30,11 +34,21 @@ export function TransactionListItem({ item, currency, onEdit, onDelete }: Transa
       overshootRight={false}
       renderRightActions={() => (
         <View className="flex-row">
-          <Pressable onPress={() => onEdit(item)} className="w-20 items-center justify-center bg-teal-700">
+          <Pressable
+            onPress={() => {
+              triggerFeedback('tap');
+              onEdit(item);
+            }}
+            className="w-20 items-center justify-center bg-teal-700">
             <Ionicons name="create-outline" size={20} color="#fff" />
             <Text className="mt-1 text-xs text-white">Edit</Text>
           </Pressable>
-          <Pressable onPress={confirmDelete} className="w-20 items-center justify-center bg-red-600">
+          <Pressable
+            onPress={() => {
+              triggerFeedback('tap');
+              confirmDelete();
+            }}
+            className="w-20 items-center justify-center bg-red-600">
             <Ionicons name="trash-outline" size={20} color="#fff" />
             <Text className="mt-1 text-xs text-white">Delete</Text>
           </Pressable>
@@ -42,20 +56,20 @@ export function TransactionListItem({ item, currency, onEdit, onDelete }: Transa
       )}>
       <Pressable
         onPress={() => onEdit(item)}
-        className="flex-row items-center gap-3.5 bg-[#121212] px-4 py-3.5 active:bg-zinc-900">
+        className="flex-row items-center gap-3.5 bg-[#F2F2F4] dark:bg-[#121212] px-4 py-3.5 active:bg-zinc-200 dark:active:bg-zinc-900">
         <View
-          className={`h-11 w-11 items-center justify-center rounded-full border border-zinc-700/80 ${
-            income ? 'bg-emerald-950/40' : 'bg-zinc-800/80'
+          className={`h-11 w-11 items-center justify-center rounded-full border border-zinc-300/80 dark:border-zinc-700/80 ${
+            income ? 'bg-emerald-950/40' : 'bg-zinc-200/80 dark:bg-zinc-800/80'
           }`}>
           <MaterialCommunityIcons
             name={iconName}
             size={22}
-            color={income ? '#10B981' : '#E4E4E7'}
+            color={income ? '#10B981' : isDark ? '#E4E4E7' : '#52525B'}
           />
         </View>
         <View className="flex-1">
-          <Text className="text-base font-semibold text-white">{item.category}</Text>
-          <Text className="text-xs text-zinc-400">
+          <Text className="text-base font-semibold text-zinc-900 dark:text-white">{item.category}</Text>
+          <Text className="text-xs text-zinc-500 dark:text-zinc-400">
             {formatDisplayDate(item.date)}
             {item.note ? ` · ${item.note}` : ''}
           </Text>

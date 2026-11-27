@@ -1,19 +1,20 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
   FlatList,
   Modal,
   Pressable,
   ScrollView,
-  Text,
   TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppText as Text } from '@/components/ui/app-text';
+import { usePreferences } from '@/context/preferences-context';
 import {
   loadStoredCategories,
   saveStoredCategories,
@@ -301,6 +302,8 @@ const AVAILABLE_COLORS = [
 
 export default function CategorySettingsScreen() {
   const insets = useSafeAreaInsets();
+  const { resolvedTheme, triggerFeedback } = usePreferences();
+  const isDark = resolvedTheme === 'dark';
   const [activeTab, setActiveTab] = useState<'expense' | 'income'>('expense');
 
   const [expenseList, setExpenseList] = useState<CategoryItem[]>([]);
@@ -413,6 +416,7 @@ export default function CategorySettingsScreen() {
       }
     }
 
+    triggerFeedback('success');
     setModalVisible(false);
   }
 
@@ -438,55 +442,65 @@ export default function CategorySettingsScreen() {
   }, [selectedGroupFilter]);
 
   return (
-    <View className="flex-1 bg-[#121212] dark:bg-[#121212]">
-      <StatusBar style="light" />
+    <View className="flex-1 bg-[#F2F2F4] dark:bg-[#121212]">
+      <StatusBar style={isDark ? 'light' : 'dark'} />
 
       {/* Top Header Bar */}
       <View
         style={{ paddingTop: Math.max(insets.top, 10) }}
-        className="flex-row items-center justify-between border-b border-zinc-800/60 bg-[#121212] px-4 pb-3">
+        className="flex-row items-center justify-between border-b border-zinc-200/60 dark:border-zinc-800/60 bg-[#F2F2F4] dark:bg-[#121212] px-4 pb-3">
         <Pressable
           hitSlop={10}
-          onPress={() => router.back()}
-          className="h-10 w-10 items-center justify-center rounded-full active:bg-zinc-800">
-          <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
+          onPress={() => {
+            triggerFeedback('tap');
+            router.back();
+          }}
+          className="h-10 w-10 items-center justify-center rounded-full active:bg-zinc-200 dark:active:bg-zinc-800">
+          <Ionicons name="arrow-back" size={24} color={isDark ? '#FFFFFF' : '#18181B'} />
         </Pressable>
 
-        <Text className="text-lg font-bold tracking-tight text-white">Category settings</Text>
+        <Text className="text-lg font-bold tracking-tight text-zinc-900 dark:text-white">Category settings</Text>
 
         <Pressable
           hitSlop={10}
           onPress={() => {
+            triggerFeedback('tap');
             Alert.alert('Reorder', 'Use the menu handle on the right of any category to shift its order.');
           }}
-          className="h-10 w-10 items-center justify-center rounded-full active:bg-zinc-800">
-          <MaterialCommunityIcons name="swap-vertical" size={24} color="#FFFFFF" />
+          className="h-10 w-10 items-center justify-center rounded-full active:bg-zinc-200 dark:active:bg-zinc-800">
+          <MaterialCommunityIcons name="swap-vertical" size={24} color={isDark ? '#FFFFFF' : '#18181B'} />
         </Pressable>
       </View>
 
       {/* Segmented Toggle: Expense | Income */}
-      <View className="px-4 py-3 bg-[#121212]">
-        <View className="flex-row rounded-xl border border-zinc-700 bg-zinc-900/90 p-0.5">
+      <View className="px-4 py-3 bg-[#F2F2F4] dark:bg-[#121212]">
+        <View className="flex-row rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-100/80 dark:bg-zinc-900/90 p-0.5">
           <Pressable
-            onPress={() => setActiveTab('expense')}
+            onPress={() => {
+              triggerFeedback('tap');
+              setActiveTab('expense');
+            }}
             className={`flex-1 items-center justify-center rounded-lg py-2 ${
-              activeTab === 'expense' ? 'bg-white' : 'bg-transparent'
+              activeTab === 'expense' ? 'bg-zinc-900 dark:bg-white' : 'bg-transparent'
             }`}>
             <Text
               className={`text-sm font-semibold ${
-                activeTab === 'expense' ? 'text-black' : 'text-zinc-300'
+                activeTab === 'expense' ? 'text-white dark:text-black' : 'text-zinc-600 dark:text-zinc-300'
               }`}>
               Expense
             </Text>
           </Pressable>
           <Pressable
-            onPress={() => setActiveTab('income')}
+            onPress={() => {
+              triggerFeedback('tap');
+              setActiveTab('income');
+            }}
             className={`flex-1 items-center justify-center rounded-lg py-2 ${
-              activeTab === 'income' ? 'bg-white' : 'bg-transparent'
+              activeTab === 'income' ? 'bg-zinc-900 dark:bg-white' : 'bg-transparent'
             }`}>
             <Text
               className={`text-sm font-semibold ${
-                activeTab === 'income' ? 'text-black' : 'text-zinc-300'
+                activeTab === 'income' ? 'text-white dark:text-black' : 'text-zinc-600 dark:text-zinc-300'
               }`}>
               Income
             </Text>
@@ -499,7 +513,7 @@ export default function CategorySettingsScreen() {
         data={currentList}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 20) + 80 }}
-        ItemSeparatorComponent={() => <View className="h-px bg-zinc-800/40 ml-16" />}
+        ItemSeparatorComponent={() => <View className="h-px bg-zinc-200/50 dark:bg-zinc-800/40 ml-16" />}
         renderItem={({ item, index }) => (
           <View className="flex-row items-center justify-between px-4 py-3">
             <View
@@ -512,36 +526,43 @@ export default function CategorySettingsScreen() {
               />
             </View>
 
-            <Text className="ml-3.5 flex-1 text-base font-medium text-white">
+            <Text className="ml-3.5 flex-1 text-base font-medium text-zinc-900 dark:text-white">
               {item.label}
             </Text>
 
             <View className="flex-row items-center gap-4">
               <Pressable
                 hitSlop={8}
-                onPress={() => handleDelete(item)}
+                onPress={() => {
+                  triggerFeedback('tap');
+                  handleDelete(item);
+                }}
                 className="p-1 active:opacity-60">
                 <MaterialCommunityIcons
                   name="trash-can-outline"
                   size={20}
-                  color="#71717A"
-                />
-              </Pressable>
-
-              <Pressable
-                hitSlop={8}
-                onPress={() => handleOpenEdit(item)}
-                className="p-1 active:opacity-60">
-                <MaterialCommunityIcons
-                  name="pencil"
-                  size={20}
-                  color="#71717A"
+                  color={isDark ? '#A1A1AA' : '#71717A'}
                 />
               </Pressable>
 
               <Pressable
                 hitSlop={8}
                 onPress={() => {
+                  triggerFeedback('tap');
+                  handleOpenEdit(item);
+                }}
+                className="p-1 active:opacity-60">
+                <MaterialCommunityIcons
+                  name="pencil"
+                  size={20}
+                  color={isDark ? '#A1A1AA' : '#71717A'}
+                />
+              </Pressable>
+
+              <Pressable
+                hitSlop={8}
+                onPress={() => {
+                  triggerFeedback('tap');
                   Alert.alert('Reorder', `Shift "${item.label}" order`, [
                     { text: 'Move Up', onPress: () => moveItem(index, 'up') },
                     { text: 'Move Down', onPress: () => moveItem(index, 'down') },
@@ -552,7 +573,7 @@ export default function CategorySettingsScreen() {
                 <MaterialCommunityIcons
                   name="menu"
                   size={22}
-                  color="#71717A"
+                  color={isDark ? '#A1A1AA' : '#71717A'}
                 />
               </Pressable>
             </View>
@@ -565,7 +586,10 @@ export default function CategorySettingsScreen() {
         style={{ paddingBottom: Math.max(insets.bottom, 16) }}
         className="absolute bottom-0 left-0 right-0 bg-transparent px-5">
         <Pressable
-          onPress={handleOpenAdd}
+          onPress={() => {
+            triggerFeedback('tap');
+            handleOpenAdd();
+          }}
           className="h-14 w-full flex-row items-center justify-center rounded-2xl bg-[#FACC15] active:bg-[#EAB308] shadow-lg shadow-black/50">
           <Ionicons name="add" size={24} color="#000000" />
           <Text className="ml-1 text-base font-bold text-black">Add category</Text>
@@ -587,14 +611,19 @@ export default function CategorySettingsScreen() {
               maxHeight: '92%',
               paddingBottom: Math.max(insets.bottom, 16),
             }}
-            className="flex-1 rounded-t-3xl border-t border-zinc-800 bg-[#18181B] shadow-2xl">
+            className="flex-1 rounded-t-3xl border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#18181B] shadow-2xl">
             {/* Modal Header */}
-            <View className="flex-row items-center justify-between border-b border-zinc-800 px-5 py-4">
-              <Text className="text-lg font-bold text-white">
+            <View className="flex-row items-center justify-between border-b border-zinc-200 dark:border-zinc-800 px-5 py-4">
+              <Text className="text-lg font-bold text-zinc-900 dark:text-white">
                 {editingItem ? 'Edit category' : 'New category'}
               </Text>
-              <Pressable hitSlop={10} onPress={() => setModalVisible(false)}>
-                <Ionicons name="close" size={24} color="#94A3B8" />
+              <Pressable
+                hitSlop={10}
+                onPress={() => {
+                  triggerFeedback('tap');
+                  setModalVisible(false);
+                }}>
+                <Ionicons name="close" size={24} color={isDark ? '#A1A1AA' : '#71717A'} />
               </Pressable>
             </View>
 
@@ -604,19 +633,19 @@ export default function CategorySettingsScreen() {
               keyboardShouldPersistTaps="handled">
               {/* Category Name Input */}
               <View className="mt-4">
-                <Text className="text-xs font-medium text-zinc-400">Category Name</Text>
+                <Text className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Category Name</Text>
                 <TextInput
                   value={formName}
                   onChangeText={setFormName}
                   placeholder="Category Name"
-                  placeholderTextColor="#71717A"
-                  className="mt-1.5 rounded-xl bg-zinc-900 px-3.5 py-3 text-base text-white border border-zinc-800"
+                  placeholderTextColor={isDark ? '#71717A' : '#A1A1AA'}
+                  className="mt-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-900 px-3.5 py-3 text-base text-zinc-900 dark:text-white border border-zinc-200 dark:border-zinc-800"
                 />
               </View>
 
               {/* Choose Badge Color */}
               <View className="mt-4">
-                <Text className="text-xs font-medium text-zinc-400 mb-2.5">
+                <Text className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2.5">
                   Choose Badge Color
                 </Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -626,7 +655,10 @@ export default function CategorySettingsScreen() {
                       return (
                         <Pressable
                           key={color}
-                          onPress={() => setFormColor(color)}
+                          onPress={() => {
+                            triggerFeedback('tap');
+                            setFormColor(color);
+                          }}
                           style={{ backgroundColor: color }}
                           className={`h-9 w-9 items-center justify-center rounded-full ${
                             isSelected ? 'border-2 border-white' : ''
@@ -643,7 +675,7 @@ export default function CategorySettingsScreen() {
 
               {/* Filter Chips for the 14 groups */}
               <View className="mt-5">
-                <Text className="text-xs font-medium text-zinc-400 mb-2">
+                <Text className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">
                   Icon Categories
                 </Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -653,15 +685,18 @@ export default function CategorySettingsScreen() {
                       return (
                         <Pressable
                           key={groupName}
-                          onPress={() => setSelectedGroupFilter(groupName)}
+                          onPress={() => {
+                            triggerFeedback('tap');
+                            setSelectedGroupFilter(groupName);
+                          }}
                           className={`rounded-full px-3.5 py-1.5 ${
                             isActive
                               ? 'bg-[#FACC15]'
-                              : 'bg-zinc-800/80 border border-zinc-700/60'
+                              : 'bg-zinc-200/80 dark:bg-zinc-800/80 border border-zinc-300/60 dark:border-zinc-700/60'
                           }`}>
                           <Text
                             className={`text-xs font-semibold ${
-                              isActive ? 'text-black' : 'text-zinc-300'
+                              isActive ? 'text-black' : 'text-zinc-600 dark:text-zinc-300'
                             }`}>
                             {groupName}
                           </Text>
@@ -677,7 +712,7 @@ export default function CategorySettingsScreen() {
                 {displayedIconGroups.map((group) => (
                   <View key={group.name} className="mt-4">
                     {/* Section Title matching Image 2 */}
-                    <Text className="text-base font-bold text-white text-center py-2.5">
+                    <Text className="text-base font-bold text-zinc-900 dark:text-white text-center py-2.5">
                       {group.name}
                     </Text>
 
@@ -688,18 +723,21 @@ export default function CategorySettingsScreen() {
                         return (
                           <Pressable
                             key={icon}
-                            onPress={() => setFormIcon(icon)}
+                            onPress={() => {
+                              triggerFeedback('tap');
+                              setFormIcon(icon);
+                            }}
                             className="w-1/6 items-center justify-center my-2">
                             <View
                               className={`h-12 w-12 items-center justify-center rounded-full ${
                                 isSelected
                                   ? 'bg-[#FACC15]'
-                                  : 'bg-zinc-800/80 border border-zinc-700/60'
+                                  : 'bg-zinc-200/80 dark:bg-zinc-800/80 border border-zinc-300/60 dark:border-zinc-700/60'
                               }`}>
                               <MaterialCommunityIcons
                                 name={icon as any}
                                 size={24}
-                                color={isSelected ? '#000000' : '#FFFFFF'}
+                                color={isSelected ? '#000000' : isDark ? '#FFFFFF' : '#18181B'}
                               />
                             </View>
                           </Pressable>
@@ -712,9 +750,12 @@ export default function CategorySettingsScreen() {
             </ScrollView>
 
             {/* Bottom Save Button matching Image 1 */}
-            <View className="border-t border-zinc-800 px-5 pt-3">
+            <View className="border-t border-zinc-200 dark:border-zinc-800 px-5 pt-3">
               <Pressable
-                onPress={() => void handleSaveForm()}
+                onPress={() => {
+                  triggerFeedback('tap');
+                  void handleSaveForm();
+                }}
                 className="h-13 w-full flex-row items-center justify-center rounded-2xl bg-[#FACC15] py-3.5 active:bg-[#EAB308] shadow-lg shadow-black/50">
                 <Ionicons name="checkmark" size={22} color="#000000" />
                 <Text className="ml-1.5 text-base font-bold text-black">

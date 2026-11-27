@@ -1,5 +1,6 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
+import { AppText as Text } from '@/components/ui/app-text';
 import { formatCurrency } from '@/utils/currency';
 import type { CurrencyCode } from '@/types/finance';
 

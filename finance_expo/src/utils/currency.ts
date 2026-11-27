@@ -2,8 +2,23 @@ import type { CurrencyCode } from '@/types/finance';
 
 const SYMBOLS: Record<CurrencyCode, string> = {
   MMK: 'ကျပ်',
-  USD: 'USD',
+  USD: '$',
 };
+
+type CurrencyFormatPrefs = {
+  thousandsSeparator: boolean;
+  numberDisplay: 'Symbol first' | 'Symbol after';
+};
+
+let formatPrefs: CurrencyFormatPrefs = {
+  thousandsSeparator: true,
+  numberDisplay: 'Symbol first',
+};
+
+/** Keeps the currency formatter in sync with the user's display preferences. */
+export function setCurrencyFormatPrefs(next: Partial<CurrencyFormatPrefs>) {
+  formatPrefs = { ...formatPrefs, ...next };
+}
 
 export function formatCurrency(amount: number, currency: CurrencyCode = 'MMK'): string {
   const safe = Number.isFinite(amount) ? amount : 0;
@@ -11,14 +26,14 @@ export function formatCurrency(amount: number, currency: CurrencyCode = 'MMK'): 
   const formatted = new Intl.NumberFormat('en-US', {
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,
-  }).format(safe);
+    useGrouping: formatPrefs.thousandsSeparator,
+  }).format(Math.abs(safe));
 
-  if (currency === 'USD') {
-    const sign = safe < 0 ? '-' : '';
-    return `${sign}$${formatted.replace('-', '')}`;
-  }
+  const symbol = SYMBOLS[currency];
+  const body =
+    formatPrefs.numberDisplay === 'Symbol after' ? `${formatted} ${symbol}` : `${symbol}${formatted}`;
 
-  return `${formatted} ${SYMBOLS[currency]}`;
+  return safe < 0 ? `-${body}` : body;
 }
 
 export function parseAmount(raw: string): number | null {

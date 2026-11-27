@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 const TOKEN_KEY = 'auth_token';
 const AUTH_MODE_KEY = 'auth_mode';
 const CURRENCY_KEY = 'pref_currency';
+const APP_SETTINGS_KEY = 'app_settings';
 
 async function getItem(key: string): Promise<string | null> {
   if (Platform.OS === 'web') {
@@ -49,4 +50,9 @@ export const authModeStore = {
 export const currencyStore = {
   get: () => getItem(CURRENCY_KEY),
   set: (currency: string) => setItem(CURRENCY_KEY, currency),
+};
+
+export const appSettingsStore = {
+  get: () => getItem(APP_SETTINGS_KEY),
+  set: (settings: string) => setItem(APP_SETTINGS_KEY, settings),
 };
