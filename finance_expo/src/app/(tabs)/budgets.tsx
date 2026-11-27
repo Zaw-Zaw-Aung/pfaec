@@ -25,7 +25,7 @@ type TabType = 'expense' | 'income';
 
 export default function ChartsScreen() {
   const insets = useSafeAreaInsets();
-  const { currency, resolvedTheme, triggerFeedback } = usePreferences();
+  const { currency, resolvedTheme, accent, accentFill, triggerFeedback } = usePreferences();
   const isDark = resolvedTheme === 'dark';
 
   const [activeTab, setActiveTab] = useState<TabType>('expense');
@@ -156,12 +156,11 @@ export default function ChartsScreen() {
               triggerFeedback('tap');
               setActiveTab('expense');
             }}
-            className={`rounded-lg px-5 py-1.5 ${
-              activeTab === 'expense' ? 'bg-zinc-900 dark:bg-white' : 'bg-transparent'
-            }`}>
+            style={activeTab === 'expense' ? { backgroundColor: accentFill } : undefined}
+            className="rounded-lg px-5 py-1.5">
             <Text
               className={`text-sm font-semibold ${
-                activeTab === 'expense' ? 'text-white dark:text-black' : 'text-zinc-600 dark:text-zinc-300'
+                activeTab === 'expense' ? 'text-white' : 'text-zinc-600 dark:text-zinc-300'
               }`}>
               Expenses
             </Text>
@@ -171,12 +170,11 @@ export default function ChartsScreen() {
               triggerFeedback('tap');
               setActiveTab('income');
             }}
-            className={`rounded-lg px-5 py-1.5 ${
-              activeTab === 'income' ? 'bg-zinc-900 dark:bg-white' : 'bg-transparent'
-            }`}>
+            style={activeTab === 'income' ? { backgroundColor: accentFill } : undefined}
+            className="rounded-lg px-5 py-1.5">
             <Text
               className={`text-sm font-semibold ${
-                activeTab === 'income' ? 'text-white dark:text-black' : 'text-zinc-600 dark:text-zinc-300'
+                activeTab === 'income' ? 'text-white' : 'text-zinc-600 dark:text-zinc-300'
               }`}>
               Income
             </Text>
@@ -251,8 +249,8 @@ export default function ChartsScreen() {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            tintColor="#14B8A6"
-            colors={['#0F766E']}
+            tintColor={accent}
+            colors={[accentFill]}
             onRefresh={() => {
               setRefreshing(true);
               void loadData();
@@ -371,7 +369,7 @@ export default function ChartsScreen() {
                     {period}
                   </Text>
                   {isSelected ? (
-                    <Ionicons name="checkmark" size={18} color="#EAB308" />
+                    <Ionicons name="checkmark" size={18} color={accent} />
                   ) : null}
                 </Pressable>
               );

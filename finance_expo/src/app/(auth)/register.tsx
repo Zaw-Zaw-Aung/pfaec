@@ -1,15 +1,18 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, View } from 'react-native';
 
 import { AppText as Text } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { useAuth } from '@/context/auth-context';
+import { usePreferences } from '@/context/preferences-context';
 import { getErrorMessage } from '@/utils/errors';
+import { Alert } from '@/services/app-alert';
 
 export default function RegisterScreen() {
   const { signUp } = useAuth();
+  const { accent } = usePreferences();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -78,7 +81,7 @@ export default function RegisterScreen() {
 
         <Text className="text-center text-slate-500">
           Already have an account?{' '}
-          <Link href="/(auth)/login" className="font-semibold text-teal-700">
+          <Link href="/(auth)/login" style={{ color: accent }} className="font-semibold">
             Sign in
           </Link>
         </Text>

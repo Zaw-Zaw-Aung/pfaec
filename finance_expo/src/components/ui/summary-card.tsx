@@ -2,6 +2,7 @@ import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { AppText as Text } from '@/components/ui/app-text';
+import { usePreferences } from '@/context/preferences-context';
 
 type SummaryCardProps = {
   label: string;
@@ -22,21 +23,26 @@ const tones = {
     value: 'text-red-700 dark:text-red-400',
   },
   balance: {
-    wrap: 'bg-teal-50 dark:bg-teal-950/40',
-    icon: '#0F766E',
-    value: 'text-teal-800 dark:text-teal-300',
+    wrap: '',
+    icon: '',
+    value: '',
   },
 };
 
 export function SummaryCard({ label, value, tone = 'balance', icon }: SummaryCardProps) {
+  const { accent, accentFill, colorPalette, resolvedTheme } = usePreferences();
   const colors = tones[tone];
   return (
-    <View className={`flex-1 gap-3 rounded-3xl p-4 ${colors.wrap}`}>
+    <View
+      style={tone === 'balance' ? { backgroundColor: resolvedTheme === 'dark' ? `${accentFill}30` : colorPalette.accentSoft } : undefined}
+      className={`flex-1 gap-3 rounded-3xl p-4 ${colors.wrap}`}>
       <View className="h-9 w-9 items-center justify-center rounded-full bg-white/80 dark:bg-black/20">
-        <Ionicons name={icon} size={18} color={colors.icon} />
+        <Ionicons name={icon} size={18} color={tone === 'balance' ? accent : colors.icon} />
       </View>
       <Text className="text-sm text-slate-500 dark:text-zinc-400">{label}</Text>
-      <Text className={`text-lg font-semibold ${colors.value}`}>{value}</Text>
+      <Text style={tone === 'balance' ? { color: accent } : undefined} className={`text-lg font-semibold ${colors.value}`}>
+        {value}
+      </Text>
     </View>
   );
 }

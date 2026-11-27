@@ -6,9 +6,25 @@ import { triggerFeedback as playFeedback, type FeedbackKind } from '@/services/f
 import { setCurrencyFormatPrefs } from '@/utils/currency';
 import type { CurrencyCode } from '@/types/finance';
 import { useAuth } from '@/context/auth-context';
+import { COLOR_THEMES, type ColorPalette, type ColorThemeId } from '@/constants/palettes';
+import { isCurrencyCode } from '@/constants/currencies';
 
-export type AppTheme = 'System' | 'Light' | 'Dark';
+export type AppTheme = 'System' | 'Light' | 'Dark' | ColorThemeId;
 export type FontSize = 'Small' | 'Default' | 'Large';
+export const APP_LANGUAGES = [
+  'English',
+  'Burmese',
+  'Thai',
+  'Simplified Chinese',
+  'Japanese',
+  'Korean',
+  'Spanish',
+  'French',
+  'Hindi',
+  'Arabic',
+] as const;
+export type AppLanguage = (typeof APP_LANGUAGES)[number];
+export type ExchangeRateRefreshInterval = 60 | 360 | 720 | 1440;
 
 type PreferencesContextValue = {
   currency: CurrencyCode;
@@ -18,6 +34,9 @@ type PreferencesContextValue = {
   resetSettings: () => Promise<void>;
   fontScale: number;
   resolvedTheme: 'light' | 'dark';
+  colorPalette: ColorPalette;
+  accent: string;
+  accentFill: string;
   triggerFeedback: (kind?: FeedbackKind) => void;
 };
 
@@ -35,7 +54,8 @@ export type AppSettings = {
   appIcon: 'Default';
   widgets: boolean;
   automaticBackup: boolean;
-  language: 'English';
+  language: AppLanguage;
+  exchangeRateRefreshIntervalMinutes: ExchangeRateRefreshInterval;
 };
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
@@ -53,6 +73,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   widgets: false,
   automaticBackup: false,
   language: 'English',
+  exchangeRateRefreshIntervalMinutes: 60,
 };
 
 export const FONT_SCALES: Record<FontSize, number> = {
@@ -71,7 +92,7 @@ export function PreferencesProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     void currencyStore.get().then((stored) => {
-      if (stored === 'MMK' || stored === 'USD') {
+      if (stored && isCurrencyCode(stored)) {
         if (user && user.currency !== stored) {
           setUser({ ...user, currency: stored });
         }
@@ -83,7 +104,17 @@ export function PreferencesProvider({ children }: PropsWithChildren) {
     void appSettingsStore.get().then((stored) => {
       if (!stored) return;
       try {
-        setSettings({ ...DEFAULT_APP_SETTINGS, ...(JSON.parse(stored) as Partial<AppSettings>) });
+        const parsed = JSON.parse(stored) as Partial<AppSettings>;
+        const savedInterval = parsed.exchangeRateRefreshIntervalMinutes;
+        const exchangeRateRefreshIntervalMinutes =
+          savedInterval === 60 || savedInterval === 360 || savedInterval === 720 || savedInterval === 1440
+            ? savedInterval
+            : DEFAULT_APP_SETTINGS.exchangeRateRefreshIntervalMinutes;
+        setSettings({
+          ...DEFAULT_APP_SETTINGS,
+          ...parsed,
+          exchangeRateRefreshIntervalMinutes,
+        });
       } catch {
         // Keep defaults when an older or malformed setting value is found.
       }
@@ -92,7 +123,7 @@ export function PreferencesProvider({ children }: PropsWithChildren) {
 
   // Drive NativeWind's color scheme from the user's Theme preference.
   useEffect(() => {
-    setColorScheme(settings.theme === 'System' ? 'system' : (settings.theme.toLowerCase() as 'light' | 'dark'));
+    setColorScheme(settings.theme === 'System' ? 'system' : settings.theme === 'Dark' ? 'dark' : 'light');
   }, [setColorScheme, settings.theme]);
 
   // Keep the currency formatter aligned with the number display preferences.
@@ -135,6 +166,10 @@ export function PreferencesProvider({ children }: PropsWithChildren) {
   const fontScale = FONT_SCALES[settings.fontSize];
   const resolvedTheme: 'light' | 'dark' =
     colorScheme ?? (settings.theme === 'Light' ? 'light' : 'dark');
+  const colorTheme: ColorThemeId = settings.theme in COLOR_THEMES ? (settings.theme as ColorThemeId) : 'Ocean';
+  const colorPalette = COLOR_THEMES[colorTheme];
+  const accent = resolvedTheme === 'dark' ? colorPalette.accentDark : colorPalette.accent;
+  const accentFill = colorPalette.accent;
 
   const value = useMemo(
     () => ({
@@ -145,9 +180,12 @@ export function PreferencesProvider({ children }: PropsWithChildren) {
       resetSettings,
       fontScale,
       resolvedTheme,
+      colorPalette,
+      accent,
+      accentFill,
       triggerFeedback,
     }),
-    [currency, setCurrency, settings, updateSettings, resetSettings, fontScale, resolvedTheme, triggerFeedback],
+    [currency, setCurrency, settings, updateSettings, resetSettings, fontScale, resolvedTheme, colorPalette, accent, accentFill, triggerFeedback],
   );
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;

@@ -1,21 +1,32 @@
 import { cssInterop } from 'nativewind';
 import { StyleSheet, Text as RNText, type TextProps } from 'react-native';
 
+import { translateText } from '@/constants/translations';
 import { usePreferences } from '@/context/preferences-context';
 
-function AppTextBase({ style, ...rest }: TextProps) {
-  const { fontScale } = usePreferences();
+function AppTextBase({ accessibilityLabel, children, style, ...rest }: TextProps) {
+  const { fontScale, settings } = usePreferences();
+  const localizedChildren = typeof children === 'string'
+    ? translateText(children, settings.language)
+    : children;
+  const localizedAccessibilityLabel = typeof accessibilityLabel === 'string'
+    ? translateText(accessibilityLabel, settings.language)
+    : accessibilityLabel;
 
   if (fontScale === 1) {
-    return <RNText style={style} {...rest} />;
+    return <RNText accessibilityLabel={localizedAccessibilityLabel} style={style} {...rest}>{localizedChildren}</RNText>;
   }
 
   const flat = StyleSheet.flatten(style);
   if (!flat || typeof flat.fontSize !== 'number') {
-    return <RNText style={style} {...rest} />;
+    return <RNText accessibilityLabel={localizedAccessibilityLabel} style={style} {...rest}>{localizedChildren}</RNText>;
   }
 
-  return <RNText style={[style, { fontSize: Math.round(flat.fontSize * fontScale) }]} {...rest} />;
+  return (
+    <RNText accessibilityLabel={localizedAccessibilityLabel} style={[style, { fontSize: Math.round(flat.fontSize * fontScale) }]} {...rest}>
+      {localizedChildren}
+    </RNText>
+  );
 }
 
 /**

@@ -3,18 +3,18 @@ import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useMemo, useState } from 'react';
 import {
-  Alert,
   FlatList,
   Modal,
   Pressable,
   ScrollView,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText as Text } from '@/components/ui/app-text';
+import { LocalizedTextInput as TextInput } from '@/components/ui/localized-text-input';
 import { usePreferences } from '@/context/preferences-context';
+import { Alert } from '@/services/app-alert';
 import {
   loadStoredCategories,
   saveStoredCategories,
@@ -302,7 +302,7 @@ const AVAILABLE_COLORS = [
 
 export default function CategorySettingsScreen() {
   const insets = useSafeAreaInsets();
-  const { resolvedTheme, triggerFeedback } = usePreferences();
+  const { resolvedTheme, accentFill, triggerFeedback } = usePreferences();
   const isDark = resolvedTheme === 'dark';
   const [activeTab, setActiveTab] = useState<'expense' | 'income'>('expense');
 
@@ -314,7 +314,7 @@ export default function CategorySettingsScreen() {
   const [editingItem, setEditingItem] = useState<CategoryItem | null>(null);
   const [formName, setFormName] = useState('');
   const [formIcon, setFormIcon] = useState('cart-outline');
-  const [formColor, setFormColor] = useState('#F59E0B');
+  const [formColor, setFormColor] = useState(accentFill);
   const [selectedGroupFilter, setSelectedGroupFilter] = useState<string>('All');
 
   const loadCategories = useCallback(async () => {
@@ -360,7 +360,7 @@ export default function CategorySettingsScreen() {
     setEditingItem(null);
     setFormName('');
     setFormIcon(activeTab === 'expense' ? 'cart-outline' : 'cash-multiple');
-    setFormColor(activeTab === 'expense' ? '#F59E0B' : '#10B981');
+    setFormColor(accentFill);
     setSelectedGroupFilter('All');
     setModalVisible(true);
   }
@@ -369,7 +369,7 @@ export default function CategorySettingsScreen() {
     setEditingItem(item);
     setFormName(item.label);
     setFormIcon(item.icon);
-    setFormColor(item.color || '#F59E0B');
+    setFormColor(item.color || accentFill);
     setSelectedGroupFilter('All');
     setModalVisible(true);
   }
@@ -480,12 +480,11 @@ export default function CategorySettingsScreen() {
               triggerFeedback('tap');
               setActiveTab('expense');
             }}
-            className={`flex-1 items-center justify-center rounded-lg py-2 ${
-              activeTab === 'expense' ? 'bg-zinc-900 dark:bg-white' : 'bg-transparent'
-            }`}>
+            style={activeTab === 'expense' ? { backgroundColor: accentFill } : undefined}
+            className="flex-1 items-center justify-center rounded-lg py-2">
             <Text
               className={`text-sm font-semibold ${
-                activeTab === 'expense' ? 'text-white dark:text-black' : 'text-zinc-600 dark:text-zinc-300'
+                activeTab === 'expense' ? 'text-white' : 'text-zinc-600 dark:text-zinc-300'
               }`}>
               Expense
             </Text>
@@ -495,12 +494,11 @@ export default function CategorySettingsScreen() {
               triggerFeedback('tap');
               setActiveTab('income');
             }}
-            className={`flex-1 items-center justify-center rounded-lg py-2 ${
-              activeTab === 'income' ? 'bg-zinc-900 dark:bg-white' : 'bg-transparent'
-            }`}>
+            style={activeTab === 'income' ? { backgroundColor: accentFill } : undefined}
+            className="flex-1 items-center justify-center rounded-lg py-2">
             <Text
               className={`text-sm font-semibold ${
-                activeTab === 'income' ? 'text-white dark:text-black' : 'text-zinc-600 dark:text-zinc-300'
+                activeTab === 'income' ? 'text-white' : 'text-zinc-600 dark:text-zinc-300'
               }`}>
               Income
             </Text>
@@ -590,9 +588,10 @@ export default function CategorySettingsScreen() {
             triggerFeedback('tap');
             handleOpenAdd();
           }}
-          className="h-14 w-full flex-row items-center justify-center rounded-2xl bg-[#FACC15] active:bg-[#EAB308] shadow-lg shadow-black/50">
-          <Ionicons name="add" size={24} color="#000000" />
-          <Text className="ml-1 text-base font-bold text-black">Add category</Text>
+          style={{ backgroundColor: accentFill }}
+          className="h-14 w-full flex-row items-center justify-center rounded-2xl shadow-lg shadow-black/50 active:opacity-80">
+          <Ionicons name="add" size={24} color="#FFFFFF" />
+          <Text className="ml-1 text-base font-bold text-white">Add category</Text>
         </Pressable>
       </View>
 
@@ -689,14 +688,15 @@ export default function CategorySettingsScreen() {
                             triggerFeedback('tap');
                             setSelectedGroupFilter(groupName);
                           }}
+                          style={isActive ? { backgroundColor: accentFill } : undefined}
                           className={`rounded-full px-3.5 py-1.5 ${
                             isActive
-                              ? 'bg-[#FACC15]'
+                              ? ''
                               : 'bg-zinc-200/80 dark:bg-zinc-800/80 border border-zinc-300/60 dark:border-zinc-700/60'
                           }`}>
                           <Text
                             className={`text-xs font-semibold ${
-                              isActive ? 'text-black' : 'text-zinc-600 dark:text-zinc-300'
+                              isActive ? 'text-white' : 'text-zinc-600 dark:text-zinc-300'
                             }`}>
                             {groupName}
                           </Text>
@@ -729,15 +729,16 @@ export default function CategorySettingsScreen() {
                             }}
                             className="w-1/6 items-center justify-center my-2">
                             <View
+                              style={isSelected ? { backgroundColor: accentFill } : undefined}
                               className={`h-12 w-12 items-center justify-center rounded-full ${
                                 isSelected
-                                  ? 'bg-[#FACC15]'
+                                  ? ''
                                   : 'bg-zinc-200/80 dark:bg-zinc-800/80 border border-zinc-300/60 dark:border-zinc-700/60'
                               }`}>
                               <MaterialCommunityIcons
                                 name={icon as any}
                                 size={24}
-                                color={isSelected ? '#000000' : isDark ? '#FFFFFF' : '#18181B'}
+                                color={isSelected ? '#FFFFFF' : isDark ? '#FFFFFF' : '#18181B'}
                               />
                             </View>
                           </Pressable>
@@ -756,8 +757,9 @@ export default function CategorySettingsScreen() {
                   triggerFeedback('tap');
                   void handleSaveForm();
                 }}
-                className="h-13 w-full flex-row items-center justify-center rounded-2xl bg-[#FACC15] py-3.5 active:bg-[#EAB308] shadow-lg shadow-black/50">
-                <Ionicons name="checkmark" size={22} color="#000000" />
+                style={{ backgroundColor: accentFill }}
+                className="h-13 w-full flex-row items-center justify-center rounded-2xl py-3.5 active:opacity-80 shadow-lg shadow-black/50">
+                <Ionicons name="checkmark" size={22} color="#FFFFFF" />
                 <Text className="ml-1.5 text-base font-bold text-black">
                   {editingItem ? 'Save Changes' : 'Create Category'}
                 </Text>

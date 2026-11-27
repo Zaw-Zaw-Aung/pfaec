@@ -1,9 +1,5 @@
 import type { CurrencyCode } from '@/types/finance';
-
-const SYMBOLS: Record<CurrencyCode, string> = {
-  MMK: 'ကျပ်',
-  USD: '$',
-};
+import { getCurrencyInfo } from '@/constants/currencies';
 
 type CurrencyFormatPrefs = {
   thousandsSeparator: boolean;
@@ -20,16 +16,27 @@ export function setCurrencyFormatPrefs(next: Partial<CurrencyFormatPrefs>) {
   formatPrefs = { ...formatPrefs, ...next };
 }
 
-export function formatCurrency(amount: number, currency: CurrencyCode = 'MMK'): string {
+export function formatCurrency(
+  amount: number,
+  currency: CurrencyCode = 'MMK',
+  options: { preserveSmallValues?: boolean } = {},
+): string {
   const safe = Number.isFinite(amount) ? amount : 0;
-  const fractionDigits = currency === 'USD' ? 2 : 0;
+  const fractionDigits = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+  }).resolvedOptions().maximumFractionDigits ?? 2;
+  const maximumFractionDigits =
+    options.preserveSmallValues && Math.abs(safe) > 0 && Math.abs(safe) < 1
+      ? Math.max(fractionDigits, Math.min(8, Math.ceil(-Math.log10(Math.abs(safe))) + fractionDigits))
+      : fractionDigits;
   const formatted = new Intl.NumberFormat('en-US', {
     minimumFractionDigits: fractionDigits,
-    maximumFractionDigits: fractionDigits,
+    maximumFractionDigits,
     useGrouping: formatPrefs.thousandsSeparator,
   }).format(Math.abs(safe));
 
-  const symbol = SYMBOLS[currency];
+  const symbol = getCurrencyInfo(currency).symbol;
   const body =
     formatPrefs.numberDisplay === 'Symbol after' ? `${formatted} ${symbol}` : `${symbol}${formatted}`;
 

@@ -4,17 +4,17 @@ import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
 import {
-  Alert,
   Modal,
   Platform,
   Pressable,
   ScrollView,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText as Text } from '@/components/ui/app-text';
+import { LocalizedTextInput as TextInput } from '@/components/ui/localized-text-input';
+import { Alert } from '@/services/app-alert';
 import {
   categoryItemsFor,
   loadStoredCategories,
@@ -31,7 +31,7 @@ type TabType = 'expense' | 'income' | 'transfer';
 
 export default function AddScreen() {
   const insets = useSafeAreaInsets();
-  const { currency, resolvedTheme, triggerFeedback } = usePreferences();
+  const { currency, resolvedTheme, accent, accentFill, triggerFeedback } = usePreferences();
   const isDark = resolvedTheme === 'dark';
 
   const [activeTab, setActiveTab] = useState<TabType>('expense');
@@ -56,6 +56,7 @@ export default function AddScreen() {
   );
 
   const categories = categoryItemsFor(activeTab);
+  const saveDisabled = submitting || !amount || Number(amount) <= 0;
 
   function handleCategoryPress(item: CategoryItem) {
     triggerFeedback('tap');
@@ -152,12 +153,11 @@ export default function AddScreen() {
                   triggerFeedback('tap');
                   setActiveTab(tab);
                 }}
-                className={`flex-1 items-center justify-center rounded-lg py-2 ${
-                  isSelected ? 'bg-zinc-900 dark:bg-white' : 'bg-transparent'
-                }`}>
+                style={isSelected ? { backgroundColor: accentFill } : undefined}
+                className="flex-1 items-center justify-center rounded-lg py-2">
                 <Text
                   className={`text-sm font-semibold capitalize ${
-                    isSelected ? 'text-white dark:text-black' : 'text-zinc-600 dark:text-zinc-300'
+                    isSelected ? 'text-white' : 'text-zinc-600 dark:text-zinc-300'
                   }`}>
                   {label}
                 </Text>
@@ -211,11 +211,11 @@ export default function AddScreen() {
             {/* Top Bar with selected category */}
             <View className="flex-row items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
               <View className="flex-row items-center gap-3">
-                <View className="h-10 w-10 items-center justify-center rounded-full bg-teal-700">
+                <View style={{ backgroundColor: accentFill }} className="h-10 w-10 items-center justify-center rounded-full">
                   <MaterialCommunityIcons
                     name={(selectedCategory?.icon as any) || 'tag-outline'}
                     size={22}
-                    color={isDark ? '#FFFFFF' : '#18181B'}
+                    color="#FFFFFF"
                   />
                 </View>
                 <View>
@@ -234,7 +234,7 @@ export default function AddScreen() {
                   setShowDatePicker(true);
                 }}
                 className="flex-row items-center gap-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 px-3 py-1.5">
-                <Ionicons name="calendar-outline" size={16} color="#14B8A6" />
+                <Ionicons name="calendar-outline" size={16} color={accent} />
                 <Text className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
                   {toISODate(date)}
                 </Text>
@@ -313,15 +313,20 @@ export default function AddScreen() {
 
               {/* Save Button */}
               <Pressable
-                disabled={submitting || !amount || Number(amount) <= 0}
+                disabled={saveDisabled}
                 onPress={() => void handleSaveTransaction()}
+                style={saveDisabled ? undefined : { backgroundColor: accentFill }}
                 className={`mt-2 flex-row items-center justify-center rounded-2xl py-3.5 ${
-                  submitting || !amount || Number(amount) <= 0
-                    ? 'bg-zinc-200 dark:bg-zinc-800 opacity-50'
-                    : 'bg-teal-700 active:bg-teal-600'
+                  saveDisabled ? 'bg-zinc-200 dark:bg-zinc-800 opacity-50' : 'active:opacity-80'
                 }`}>
-                <Ionicons name="checkmark-sharp" size={22} color={isDark ? '#FFFFFF' : '#18181B'} />
-                <Text className="ml-2 text-base font-bold text-zinc-900 dark:text-white">
+                <Ionicons
+                  name="checkmark-sharp"
+                  size={22}
+                  color={saveDisabled ? (isDark ? '#FFFFFF' : '#18181B') : '#FFFFFF'}
+                />
+                <Text className={`ml-2 text-base font-bold ${
+                  saveDisabled ? 'text-zinc-900 dark:text-white' : 'text-white'
+                }`}>
                   {submitting ? 'Saving...' : 'Save Record'}
                 </Text>
               </Pressable>

@@ -2,18 +2,18 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import {
-  Alert,
   Modal,
   Pressable,
   RefreshControl,
   ScrollView,
-  TextInput,
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText as Text } from '@/components/ui/app-text';
+import { LocalizedTextInput as TextInput } from '@/components/ui/localized-text-input';
+import { Alert } from '@/services/app-alert';
 import { TransactionListItem } from '@/components/transaction-list-item';
 import { useAuth } from '@/context/auth-context';
 import { usePreferences } from '@/context/preferences-context';
@@ -26,7 +26,7 @@ import type { MonthSummary, Transaction } from '@/types/finance';
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { user, signOut } = useAuth();
-  const { currency, setCurrency, settings, resolvedTheme, triggerFeedback } = usePreferences();
+  const { currency, settings, resolvedTheme, accent, accentFill, triggerFeedback } = usePreferences();
   const isDark = resolvedTheme === 'dark';
   const iconColor = isDark ? '#FFFFFF' : '#18181B';
   const mutedIcon = isDark ? '#A1A1AA' : '#71717A';
@@ -131,6 +131,8 @@ export default function HomeScreen() {
         {/* Left: Hamburger Menu */}
         <Pressable
           hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Open navigation menu"
           onPress={() => {
             triggerFeedback('tap');
             setMenuOpen(true);
@@ -220,8 +222,8 @@ export default function HomeScreen() {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            tintColor="#14B8A6"
-            colors={['#0F766E']}
+            tintColor={accent}
+            colors={[accentFill]}
             onRefresh={() => {
               setRefreshing(true);
               void loadData(selectedMonth);
@@ -318,8 +320,9 @@ export default function HomeScreen() {
                   <Pressable
                     key={name}
                     onPress={() => handleSelectMonth(idx)}
+                    style={isSelected ? { backgroundColor: accentFill } : undefined}
                     className={`my-1.5 w-[30%] items-center justify-center rounded-2xl py-3 ${
-                      isSelected ? 'bg-teal-700' : 'bg-zinc-200/70 active:bg-zinc-300 dark:bg-zinc-800/60 dark:active:bg-zinc-700'
+                      isSelected ? '' : 'bg-zinc-200/70 active:bg-zinc-300 dark:bg-zinc-800/60 dark:active:bg-zinc-700'
                     }`}>
                     <Text className={`font-semibold ${isSelected ? 'text-white' : 'text-zinc-600 dark:text-zinc-300'}`}>
                       {name}
@@ -340,7 +343,7 @@ export default function HomeScreen() {
                   void loadData(nowKey);
                 }}
                 className="rounded-xl px-3 py-2 bg-zinc-200 dark:bg-zinc-800">
-                <Text className="text-xs font-medium text-teal-600 dark:text-teal-400">Current Month</Text>
+                <Text style={{ color: accent }} className="text-xs font-medium">Current Month</Text>
               </Pressable>
               <Pressable
                 onPress={() => setMonthPickerOpen(false)}
@@ -386,7 +389,7 @@ export default function HomeScreen() {
                     router.push('/(tabs)/budgets');
                   }}
                   className="flex-row items-center gap-3 rounded-2xl bg-zinc-200/60 p-3.5 active:bg-zinc-300 dark:bg-zinc-800/60 dark:active:bg-zinc-700">
-                  <MaterialCommunityIcons name="chart-pie" size={22} color="#14B8A6" />
+                  <MaterialCommunityIcons name="chart-pie" size={22} color={accent} />
                   <Text className="font-semibold text-zinc-900 dark:text-white">Charts & Budgets</Text>
                 </Pressable>
 
@@ -397,7 +400,7 @@ export default function HomeScreen() {
                     router.push('/(tabs)/transactions');
                   }}
                   className="flex-row items-center gap-3 rounded-2xl bg-zinc-200/60 p-3.5 active:bg-zinc-300 dark:bg-zinc-800/60 dark:active:bg-zinc-700">
-                  <MaterialCommunityIcons name="script-text-outline" size={22} color="#14B8A6" />
+                  <MaterialCommunityIcons name="script-text-outline" size={22} color={accent} />
                   <Text className="font-semibold text-zinc-900 dark:text-white">Reports & History</Text>
                 </Pressable>
 
@@ -405,35 +408,38 @@ export default function HomeScreen() {
                   onPress={() => {
                     triggerFeedback('tap');
                     setMenuOpen(false);
-                    router.push('/(tabs)/settings');
+                    router.push('/(tabs)/profile');
                   }}
                   className="flex-row items-center gap-3 rounded-2xl bg-zinc-200/60 p-3.5 active:bg-zinc-300 dark:bg-zinc-800/60 dark:active:bg-zinc-700">
-                  <Ionicons name="settings-outline" size={22} color="#14B8A6" />
-                  <Text className="font-semibold text-zinc-900 dark:text-white">Settings & Profile</Text>
+                  <Ionicons name="person-outline" size={22} color={accent} />
+                  <Text className="font-semibold text-zinc-900 dark:text-white">Profile</Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => {
+                    triggerFeedback('tap');
+                    setMenuOpen(false);
+                    router.push('/currency-comparison');
+                  }}
+                  className="flex-row items-center gap-3 rounded-2xl bg-zinc-200/60 p-3.5 active:bg-zinc-300 dark:bg-zinc-800/60 dark:active:bg-zinc-700">
+                  <Ionicons name="swap-horizontal-outline" size={22} color={accent} />
+                  <Text className="font-semibold text-zinc-900 dark:text-white">Compare currencies</Text>
                 </Pressable>
               </View>
 
-              {/* Currency Selector */}
-              <View className="rounded-2xl bg-zinc-100 p-3.5 gap-2 dark:bg-zinc-800/40">
-                <Text className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Currency</Text>
-                <View className="flex-row gap-2">
-                  {(['MMK', 'USD'] as const).map((curr) => (
-                    <Pressable
-                      key={curr}
-                      onPress={() => {
-                        triggerFeedback('tap');
-                        void setCurrency(curr);
-                      }}
-                      className={`flex-1 items-center py-2 rounded-xl ${
-                        currency === curr ? 'bg-teal-700' : 'bg-zinc-200 dark:bg-zinc-800'
-                      }`}>
-                      <Text className={`text-xs font-semibold ${currency === curr ? 'text-white' : 'text-zinc-700 dark:text-zinc-300'}`}>
-                        {curr}
-                      </Text>
-                    </Pressable>
-                  ))}
+              <Pressable
+                onPress={() => {
+                  triggerFeedback('tap');
+                  setMenuOpen(false);
+                  router.push('/(tabs)/settings');
+                }}
+                className="flex-row items-center justify-between rounded-2xl bg-zinc-100 p-3.5 dark:bg-zinc-800/40">
+                <View>
+                  <Text className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Money</Text>
+                  <Text style={{ color: accent }} className="mt-1 text-sm font-bold">{currency}</Text>
                 </View>
-              </View>
+                <Ionicons name="chevron-forward" size={18} color={accent} />
+              </Pressable>
             </View>
 
             {/* Logout button at bottom */}

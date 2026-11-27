@@ -10,6 +10,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { NotificationController } from '@/components/notification-controller';
+import { AppAlertDialog } from '@/components/app-alert-dialog';
 import { AuthProvider, useAuth } from '@/context/auth-context';
 import { PreferencesProvider, usePreferences } from '@/context/preferences-context';
 
@@ -27,11 +28,12 @@ function SplashController() {
 
 function RootNavigator() {
   const { isLoading, token } = useAuth();
+  const { accentFill } = usePreferences();
 
   if (isLoading) {
     return (
       <View className="flex-1 items-center justify-center bg-[#F2F2F4] dark:bg-[#121212]">
-        <ActivityIndicator size="large" color="#0F766E" />
+        <ActivityIndicator size="large" color={accentFill} />
       </View>
     );
   }
@@ -42,6 +44,7 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="transaction/[id]" options={{ headerShown: true, title: 'Edit transaction' }} />
         <Stack.Screen name="category-settings" options={{ headerShown: false }} />
+        <Stack.Screen name="currency-comparison" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={!token}>
         <Stack.Screen name="(auth)" />
@@ -61,6 +64,7 @@ function ThemedApp() {
   return (
     <ThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
       <NotificationController />
+      <AppAlertDialog />
       <SplashController />
       <RootNavigator />
       <StatusBar style={isDark ? 'light' : 'dark'} />

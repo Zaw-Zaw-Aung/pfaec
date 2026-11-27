@@ -130,13 +130,18 @@ export const localApi = {
     return publicUser(requireUser(token));
   },
 
-  updateProfile(token: string | null, patch: Partial<Pick<UserProfile, 'currency' | 'name'>>): UserProfile {
+  updateProfile(
+    token: string | null,
+    patch: Partial<Pick<UserProfile, 'currency' | 'name' | 'gender' | 'avatarUri'>>,
+  ): UserProfile {
     const user = requireUser(token);
     const db = readDb();
     const next = db.users.find((item) => item.id === user.id);
     if (!next) throw new Error('User not found.');
     if (patch.currency) next.currency = patch.currency;
     if (patch.name !== undefined) next.name = patch.name;
+    if (patch.gender !== undefined) next.gender = patch.gender;
+    if (patch.avatarUri !== undefined) next.avatarUri = patch.avatarUri;
     writeDb(db);
     return publicUser(next);
   },

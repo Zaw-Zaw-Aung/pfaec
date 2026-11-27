@@ -113,10 +113,13 @@ export const financeApi = {
     );
   },
 
-  async updateProfile(patch: Partial<Pick<UserProfile, 'currency' | 'name'>>): Promise<UserProfile> {
+  async updateProfile(
+    patch: Partial<Pick<UserProfile, 'currency' | 'name' | 'gender' | 'avatarUri'>>,
+  ): Promise<UserProfile> {
     const token = await tokenStore.get();
+    const { avatarUri: _avatarUri, ...remotePatch } = patch;
     return withFallback(
-      async () => unwrap<UserProfile>((await api.patch('/api/users/me', patch)).data),
+      async () => unwrap<UserProfile>((await api.patch('/api/users/me', remotePatch)).data),
       () => localApi.updateProfile(token, patch),
     );
   },

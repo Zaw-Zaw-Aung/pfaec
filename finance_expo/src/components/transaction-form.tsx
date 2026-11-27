@@ -1,14 +1,16 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { AppText as Text } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { categoriesFor } from '@/constants/categories';
+import { usePreferences } from '@/context/preferences-context';
 import { parseAmount } from '@/utils/currency';
 import { toISODate } from '@/utils/dates';
+import { Alert } from '@/services/app-alert';
 import type { Transaction, TransactionType } from '@/types/finance';
 
 type TransactionFormProps = {
@@ -25,6 +27,7 @@ type TransactionFormProps = {
 };
 
 export function TransactionForm({ initial, submitting, submitLabel, onSubmit }: TransactionFormProps) {
+  const { accentFill } = usePreferences();
   const [type, setType] = useState<TransactionType>(initial?.type ?? 'expense');
   const [amount, setAmount] = useState(initial?.amount ? String(initial.amount) : '');
   const [category, setCategory] = useState(initial?.category ?? categoriesFor(initial?.type ?? 'expense')[0]);
@@ -76,8 +79,9 @@ export function TransactionForm({ initial, submitting, submitLabel, onSubmit }: 
             <Pressable
               key={item}
               onPress={() => selectType(item)}
-              className={`flex-1 items-center rounded-xl py-3 ${active ? 'bg-white dark:bg-zinc-900' : ''}`}>
-              <Text className={`font-semibold ${active ? 'text-slate-900 dark:text-white' : 'text-slate-500'}`}>
+              style={active ? { backgroundColor: accentFill } : undefined}
+              className="flex-1 items-center rounded-xl py-3">
+              <Text className={`font-semibold ${active ? 'text-white' : 'text-slate-500'}`}>
                 {item === 'income' ? 'ငွေဝင် (Income)' : 'ငွေထွက် (Expense)'}
               </Text>
             </Pressable>
@@ -103,7 +107,8 @@ export function TransactionForm({ initial, submitting, submitLabel, onSubmit }: 
               <Pressable
                 key={item}
                 onPress={() => setCategory(item)}
-                className={`rounded-full px-3 py-2 ${active ? 'bg-teal-700' : 'bg-white dark:bg-zinc-900'}`}>
+                style={active ? { backgroundColor: accentFill } : undefined}
+                className={`rounded-full px-3 py-2 ${active ? '' : 'bg-white dark:bg-zinc-900'}`}>
                 <Text className={`text-sm ${active ? 'text-white' : 'text-slate-700 dark:text-zinc-200'}`}>{item}</Text>
               </Pressable>
             );

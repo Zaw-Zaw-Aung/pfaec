@@ -29,6 +29,13 @@
       "expo-secure-store",
       "expo-notifications",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Money Tracker to use a photo for your profile.",
+          "cameraPermission": "Allow Money Tracker to take a photo for your profile."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#208AEF",

@@ -5,6 +5,8 @@ const TOKEN_KEY = 'auth_token';
 const AUTH_MODE_KEY = 'auth_mode';
 const CURRENCY_KEY = 'pref_currency';
 const APP_SETTINGS_KEY = 'app_settings';
+const CURRENCY_RATE_CACHE_KEY = 'currency_rate_cache';
+const CURRENCY_RATE_LAST_ATTEMPT_KEY = 'currency_rate_last_attempt';
 
 async function getItem(key: string): Promise<string | null> {
   if (Platform.OS === 'web') {
@@ -55,4 +57,26 @@ export const currencyStore = {
 export const appSettingsStore = {
   get: () => getItem(APP_SETTINGS_KEY),
   set: (settings: string) => setItem(APP_SETTINGS_KEY, settings),
+};
+
+export const currencyRateCacheStore = {
+  get: () =>
+    Platform.OS === 'web'
+      ? Promise.resolve(localStorage.getItem(CURRENCY_RATE_CACHE_KEY))
+      : SecureStore.getItemAsync(CURRENCY_RATE_CACHE_KEY),
+  set: (snapshot: string) =>
+    Platform.OS === 'web'
+      ? Promise.resolve(localStorage.setItem(CURRENCY_RATE_CACHE_KEY, snapshot))
+      : SecureStore.setItemAsync(CURRENCY_RATE_CACHE_KEY, snapshot),
+};
+
+export const currencyRateAttemptStore = {
+  get: () =>
+    Platform.OS === 'web'
+      ? Promise.resolve(localStorage.getItem(CURRENCY_RATE_LAST_ATTEMPT_KEY))
+      : SecureStore.getItemAsync(CURRENCY_RATE_LAST_ATTEMPT_KEY),
+  set: (timestamp: string) =>
+    Platform.OS === 'web'
+      ? Promise.resolve(localStorage.setItem(CURRENCY_RATE_LAST_ATTEMPT_KEY, timestamp))
+      : SecureStore.setItemAsync(CURRENCY_RATE_LAST_ATTEMPT_KEY, timestamp),
 };

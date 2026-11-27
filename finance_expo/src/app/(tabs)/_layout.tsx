@@ -7,10 +7,9 @@ import { AppText as Text } from '@/components/ui/app-text';
 import { usePreferences } from '@/context/preferences-context';
 
 function MoneyTrackerTabBar({ state, descriptors, navigateToTab, insets }: BottomTabBarProps) {
-  const { resolvedTheme, triggerFeedback } = usePreferences();
-  const dark = resolvedTheme === 'dark';
+  const { triggerFeedback, accent, accentFill } = usePreferences();
 
-  const activeColor = dark ? '#14B8A6' : '#0F766E';
+  const activeColor = accent;
   const inactiveColor = '#71717A';
 
   return (
@@ -20,6 +19,7 @@ function MoneyTrackerTabBar({ state, descriptors, navigateToTab, insets }: Botto
       }}
       className="flex-row items-center justify-between border-t border-zinc-200 bg-[#F2F2F4] px-3 pt-1.5 dark:border-zinc-800 dark:bg-[#121212]">
       {state.routes.map((route, index) => {
+        if (route.name === 'settings') return null;
         const isFocused = state.index === index;
         const { options } = descriptors[route.key];
 
@@ -36,7 +36,8 @@ function MoneyTrackerTabBar({ state, descriptors, navigateToTab, insets }: Botto
                 onPress={onPress}
                 accessibilityRole="button"
                 accessibilityLabel="Add transaction"
-                className="-mt-5 h-14 w-14 items-center justify-center rounded-full bg-teal-700 shadow-lg shadow-black/50 dark:bg-teal-600">
+                style={{ backgroundColor: accentFill }}
+                className="-mt-5 h-14 w-14 items-center justify-center rounded-full shadow-lg shadow-black/50">
                 <Ionicons name="add" size={32} color="#FFFFFF" />
               </Pressable>
             </View>
@@ -73,7 +74,7 @@ function MoneyTrackerTabBar({ state, descriptors, navigateToTab, insets }: Botto
               color={isFocused ? activeColor : inactiveColor}
             />
           );
-        } else if (route.name === 'settings') {
+        } else if (route.name === 'profile') {
           label = 'Profile';
           iconElement = (
             <Ionicons
@@ -116,7 +117,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="budgets" options={{ title: 'Charts' }} />
       <Tabs.Screen name="add" options={{ title: 'Add' }} />
       <Tabs.Screen name="transactions" options={{ title: 'Reports' }} />
-      <Tabs.Screen name="settings" options={{ title: 'Profile' }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
+      <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
     </Tabs>
   );
 }

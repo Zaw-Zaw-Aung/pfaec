@@ -1,10 +1,16 @@
+import type { CurrencyCode } from '@/constants/currencies';
+
+export type { CurrencyCode } from '@/constants/currencies';
+
 export type TransactionType = 'income' | 'expense';
-export type CurrencyCode = 'MMK' | 'USD';
+export type Gender = 'Male' | 'Female' | 'Non-binary' | 'Prefer not to say';
 
 export type UserProfile = {
   id: string;
   email: string;
   name?: string | null;
+  gender?: Gender | null;
+  avatarUri?: string | null;
   currency: CurrencyCode;
 };
 

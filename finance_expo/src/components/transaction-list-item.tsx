@@ -1,5 +1,5 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 
 import { AppText as Text } from '@/components/ui/app-text';
@@ -7,6 +7,7 @@ import { usePreferences } from '@/context/preferences-context';
 import { getCategoryIconName } from '@/constants/categories';
 import { formatCurrency } from '@/utils/currency';
 import { formatDisplayDate } from '@/utils/dates';
+import { Alert } from '@/services/app-alert';
 import type { CurrencyCode, Transaction } from '@/types/finance';
 
 type TransactionListItemProps = {
@@ -17,7 +18,7 @@ type TransactionListItemProps = {
 };
 
 export function TransactionListItem({ item, currency, onEdit, onDelete }: TransactionListItemProps) {
-  const { resolvedTheme, triggerFeedback } = usePreferences();
+  const { resolvedTheme, triggerFeedback, accentFill } = usePreferences();
   const isDark = resolvedTheme === 'dark';
   const income = item.type === 'income';
   const iconName = getCategoryIconName(item.category);
@@ -39,7 +40,8 @@ export function TransactionListItem({ item, currency, onEdit, onDelete }: Transa
               triggerFeedback('tap');
               onEdit(item);
             }}
-            className="w-20 items-center justify-center bg-teal-700">
+            style={{ backgroundColor: accentFill }}
+            className="w-20 items-center justify-center">
             <Ionicons name="create-outline" size={20} color="#fff" />
             <Text className="mt-1 text-xs text-white">Edit</Text>
           </Pressable>

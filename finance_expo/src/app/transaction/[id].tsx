@@ -1,14 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { AppText as Text } from '@/components/ui/app-text';
 import { TransactionForm } from '@/components/transaction-form';
 import { financeApi } from '@/services/api';
 import { getErrorMessage } from '@/utils/errors';
+import { Alert } from '@/services/app-alert';
 import type { Transaction } from '@/types/finance';
+import { usePreferences } from '@/context/preferences-context';
 
 export default function EditTransactionScreen() {
+  const { accentFill } = usePreferences();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [transaction, setTransaction] = useState<Transaction | null>(null);
   const [loading, setLoading] = useState(true);
@@ -36,7 +39,7 @@ export default function EditTransactionScreen() {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-slate-50 dark:bg-black">
-        <ActivityIndicator color="#0F766E" />
+        <ActivityIndicator color={accentFill} />
       </View>
     );
   }
