@@ -9,7 +9,10 @@ datasource db {
 
 enum UserRole {
   user
-  admin
+  super_admin
+  manager
+  editor
+  staff
 }
 
 enum UserStatus {
@@ -194,14 +197,15 @@ model Budget {
 
 model AdminAuditLog {
   id          String   @id @default(cuid())
-  adminUserId String
+  adminUserId String?
+  adminEmail  String   @db.VarChar(320)
   action      String   @db.VarChar(100)
   entity      String   @db.VarChar(100)
   entityId    String?  @db.VarChar(191)
   metadata    Json?
   createdAt   DateTime @default(now())
 
-  admin User @relation(fields: [adminUserId], references: [id], onDelete: Restrict)
+  admin User? @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
 
   @@index([adminUserId])
   @@index([createdAt])

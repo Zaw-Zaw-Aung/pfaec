@@ -32,9 +32,23 @@ pnpm db:generate
 pnpm db:seed
 ```
 
-For deployment, apply committed migrations with `pnpm db:deploy`. The seed script is safe to rerun and creates the shared default income and expense categories; it does not create demo users or financial records.
+For deployment, apply committed migrations with `pnpm db:deploy`. The seed script is safe to rerun: it ensures the configured initial admin account and creates the shared default income and expense categories. It does not create demo users or financial records.
 
-The schema includes Better Auth-compatible `User`, `Session`, `Account`, and `Verification` models, user role/status, wallets, categories, transactions, budgets, and admin audit logs. Email/password, email OTP delivery through Resend, and Google OAuth credentials are represented in the configuration placeholders; authentication configuration and API routes are not included yet.
+The schema includes Better Auth-compatible `User`, `Session`, `Account`, and `Verification` models, user role/status, wallets, categories, transactions, budgets, and admin audit logs. Better Auth is configured for the admin email-OTP flow; Google OAuth remains a placeholder and is not enabled.
+
+## Admin sign-in
+
+The root page provides an admin-only email OTP sign-in. Configure `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `RESEND_API_KEY`, and `RESEND_FROM_EMAIL` in `.env` before sending codes. Only existing users with `role = admin` and `status = active` can request or verify a code; self-service sign-up and password sign-in are disabled. OTPs expire after five minutes and are stored hashed.
+
+The seed creates or promotes `mgzawaung13@gmail.com` as the initial active admin account. Email verification remains incomplete until the account owner signs in with a valid email OTP.
+
+## Admin dashboard and roles
+
+Apply the committed role migration with `pnpm db:deploy`, then use `pnpm db:seed` to ensure the seeded account is a `super_admin`. Dashboard roles are `super_admin`, `manager`, `editor`, and `staff`; mobile accounts use `user`. Super admins manage delegated dashboard accounts, managers can view analytics, editors manage shared default categories, and every dashboard role except staff can temporarily suspend or reactivate mobile accounts. Staff have read-only overview access. Mutations validate input and re-check the active role on the server; administrative changes are written to the audit log.
+
+## Form validation
+
+Client forms use React Hook Form with Zod schemas from `lib/validation`. Any future Server Action that accepts `FormData` must parse and validate every submitted field with Zod on the server before performing work. The current login flow calls Better Auth directly and does not use Server Actions.
 
 ## Learn More
 

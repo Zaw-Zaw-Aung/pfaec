@@ -1,6 +1,9 @@
 import "dotenv/config";
 import prisma from "../lib/prisma";
 
+const adminEmail = "mgzawaung13@gmail.com";
+const adminId = "admin-mgzawaung13";
+
 const defaultCategories = [
   { id: "seed-expense-food", name: "Food", type: "expense", icon: "fast-food-outline", color: "#F97316" },
   { id: "seed-expense-transport", name: "Transport", type: "expense", icon: "car-outline", color: "#3B82F6" },
@@ -19,6 +22,23 @@ const defaultCategories = [
 ] as const;
 
 async function seed() {
+  const admin = await prisma.user.upsert({
+    where: { email: adminEmail },
+    update: {
+      role: "super_admin",
+      status: "active",
+    },
+    create: {
+      id: adminId,
+      name: "Finance Admin",
+      email: adminEmail,
+      role: "super_admin",
+      status: "active",
+      emailVerified: false,
+    },
+    select: { email: true, role: true, status: true },
+  });
+
   for (const category of defaultCategories) {
     await prisma.category.upsert({
       where: { id: category.id },
@@ -33,6 +53,7 @@ async function seed() {
     });
   }
 
+  console.log(`Seeded admin ${admin.email} with role ${admin.role} and status ${admin.status}.`);
   console.log(`Seeded ${defaultCategories.length} global finance categories.`);
 }
 
